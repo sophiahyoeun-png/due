@@ -38,16 +38,10 @@ Open https://console.firebase.google.com and pick the project **due-app-f82f6**.
 In this repo on github.com:
 
 1. **Turn on Pages:** *Settings* → *Pages* → *Source*: **GitHub Actions**.
-2. **Add the web config:** *Settings* → *Secrets and variables* → *Actions* → **Variables** tab → *New repository variable*. Add these six, one at a time, with the values from Part 1 step 4:
-
-   | Name | Value from |
-   | --- | --- |
-   | `VITE_FIREBASE_API_KEY` | `apiKey` |
-   | `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
-   | `VITE_FIREBASE_PROJECT_ID` | `projectId` |
-   | `VITE_FIREBASE_STORAGE_BUCKET` | `storageBucket` |
-   | `VITE_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
-   | `VITE_FIREBASE_APP_ID` | `appId` |
+2. **Add the web config (one copy-paste):**
+   - In Firebase: ⚙ → *Project settings* → *Your apps* → under *SDK setup and configuration* pick **Config**. Copy the whole block that starts with `const firebaseConfig = {` and ends with `};`.
+   - In GitHub: *Settings* → *Secrets and variables* → *Actions* → **Variables** tab → *New repository variable*.
+     Name: `FIREBASE_CONFIG`. Value: paste the whole block. Click *Add variable*.
 
 3. **Build it:** *Actions* tab → *Website* → *Run workflow*. After about 2 minutes it turns green.
 4. Your address is **https://YOUR-GITHUB-NAME.github.io/REPO-NAME/**. Anyone can open it and sign up.
