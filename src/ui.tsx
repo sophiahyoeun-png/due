@@ -52,6 +52,12 @@ export function formatAmount(r: GroupRules, amount: number) {
   return penaltyText({ ...r, penaltyAmount: amount });
 }
 
+/** "@jo_kim" next to a name, when that member has a username. */
+export function Handle({ g, uid }: { g: Group; uid: string }) {
+  const h = g.memberHandles?.[uid];
+  return h ? <span className="handle">@{h}</span> : null;
+}
+
 export function nameOf(g: Group, uid: string) {
   return g.memberNames[uid] ?? 'Former member';
 }

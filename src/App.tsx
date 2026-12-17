@@ -43,10 +43,10 @@ function SignedIn({ user }: { user: User }) {
 
   if (userDoc === undefined) return <Splash />;
   if (userDoc === null) return <Welcome user={user} />;
-  if (!userDoc.termsVersion) return <Welcome user={user} existingName={userDoc.name} />;
+  if (!userDoc.termsVersion || !userDoc.username) return <Welcome user={user} existing={userDoc} />;
   if (group === undefined) return <Splash />;
   const myName = userDoc.name;
-  if (!group) return <GroupSetup user={user} myName={myName} />;
+  if (!group) return <GroupSetup user={user} myName={myName} myHandle={userDoc.username} />;
   if (group.status === 'forming') return <Lobby g={group} me={user.uid} user={user} />;
 
   const me = user.uid;

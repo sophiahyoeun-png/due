@@ -383,3 +383,10 @@ label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color:
   .page.narrow > .wt, .page.narrow > .wt-head { grid-column: 1 / -1; }
   .wt { max-width: 640px; }
 }
+
+/* username box */
+.at-field { position: relative; }
+.at-field > span { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; pointer-events: none; }
+.at-field > input { padding-left: 38px; width: 100%; }
+.hint.ok { color: #6d7d10; }
+.handle { color: var(--muted); font-size: 0.85em; font-weight: 300; margin-left: 6px; }

@@ -3,7 +3,7 @@ import { User } from 'firebase/auth';
 import { Group, GroupRules, leaveGroup, saveRules, signRules, startGroup } from '../data';
 import { AccountActions } from '../components/AccountActions';
 import { canStartGroup, MAX_MEMBERS, MIN_MEMBERS } from '../logic/rules';
-import { Avatar, errText, nameOf, RulesList } from '../ui';
+import { Avatar, errText, Handle, nameOf, RulesList } from '../ui';
 import { inviteLink } from '../invite';
 import { RulesWalkthrough } from '../components/RulesWalkthrough';
 
@@ -69,7 +69,7 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
           {g.members.map((m) => (
             <li key={m}>
               <Avatar name={nameOf(g, m)} size={32} />
-              <span className="grow">{nameOf(g, m)}{m === g.ownerId && <span className="muted small"> · owner</span>}</span>
+              <span className="grow">{nameOf(g, m)}<Handle g={g} uid={m} />{m === g.ownerId && <span className="muted small"> · owner</span>}</span>
               <span className={g.signatures[m] ? 'chip good' : 'chip'}>{g.signatures[m] ? 'Signed' : 'Not signed'}</span>
             </li>
           ))}

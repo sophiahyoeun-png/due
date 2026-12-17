@@ -36,8 +36,8 @@ export function nameProblem(raw: string): string | null {
   return null;
 }
 
-export function signupProblem(name: string, email: string, password: string, agreed: boolean): string | null {
-  return nameProblem(name) ?? emailProblem(email) ?? passwordProblem(password, email)
+export function signupProblem(name: string, username: string, email: string, password: string, agreed: boolean): string | null {
+  return nameProblem(name) ?? usernameProblem(username) ?? emailProblem(email) ?? passwordProblem(password, email)
     ?? (agreed ? null : 'Please agree to the Terms and Privacy Policy.');
 }
 
@@ -91,4 +91,19 @@ export function mailVerdict(mx: DnsAnswer, a?: DnsAnswer): 'yes' | 'no' | 'unkno
   if (a.Status === 3) return 'no';
   if (a.Status !== 0) return 'unknown';
   return (a.Answer ?? []).some((r) => r.type === 1 || r.type === 28) ? 'yes' : 'no';
+}
+
+// Usernames: unique across Due, so two "Jiwon"s can be told apart. Stored lowercase.
+const RESERVED = ['admin', 'due', 'support', 'help', 'official', 'system', 'root', 'me', 'you', 'null', 'undefined'];
+
+export const normUsername = (raw: string) => raw.trim().replace(/^@/, '').toLowerCase();
+
+export function usernameProblem(raw: string): string | null {
+  const u = normUsername(raw);
+  if (u.length < 3) return 'Username needs at least 3 characters.';
+  if (u.length > 20) return 'Username is too long (20 max).';
+  if (!/^[a-z0-9._]+$/.test(u)) return 'Use only letters, numbers, . and _ in your username.';
+  if (/^[._]|[._]$/.test(u) || u.includes('..')) return "Username can't start or end with . or _, or have two dots in a row.";
+  if (RESERVED.includes(u)) return 'That username is taken.';
+  return null;
 }

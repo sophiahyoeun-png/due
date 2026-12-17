@@ -7,7 +7,7 @@ import {
 } from '../logic/rules';
 import { AccountActions } from '../components/AccountActions';
 import { LegalLinks } from '../components/Legal';
-import { Avatar, dayLabel, errText, formatAmount, nameOf, penaltyText, RulesList, TodoRow } from '../ui';
+import { Avatar, dayLabel, Handle, errText, formatAmount, nameOf, penaltyText, RulesList, TodoRow } from '../ui';
 
 export interface TabProps {
   g: Group;
@@ -44,7 +44,7 @@ export function HomeTab({ g, me, todos, now, open }: TabProps) {
             <header className="person-head">
               <Avatar name={nameOf(g, uid)} />
               <div className="grow">
-                <div className="strong">{nameOf(g, uid)}{uid === me && <span className="muted"> (you)</span>}</div>
+                <div className="strong">{nameOf(g, uid)}<Handle g={g} uid={uid} />{uid === me && <span className="muted"> (you)</span>}</div>
                 <div className="muted small">
                   Checked by {nameOf(g, verifierFor(order, uid))}
                   {s > 0 && <> · {s}-day streak</>}

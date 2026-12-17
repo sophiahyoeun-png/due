@@ -19,8 +19,8 @@ describe('sign-up checks', () => {
   });
   it('needs a name and the agreement', () => {
     expect(nameProblem('  ')).toMatch(/name/);
-    expect(signupProblem('Jo', 'jo@gmail.com', 'sunny4walk', false)).toMatch(/agree/);
-    expect(signupProblem('Jo', 'jo@gmail.com', 'sunny4walk', true)).toBeNull();
+    expect(signupProblem('Jo', 'jo_kim', 'jo@gmail.com', 'sunny4walk', false)).toMatch(/agree/);
+    expect(signupProblem('Jo', 'jo_kim', 'jo@gmail.com', 'sunny4walk', true)).toBeNull();
   });
 });
 
@@ -44,5 +44,24 @@ describe('email typos and real domains', () => {
     expect(mailVerdict({ Status: 0 }, { Status: 0, Answer: [{ type: 1, data: '1.2.3.4' }] })).toBe('yes');
     expect(mailVerdict({ Status: 2 })).toBe('unknown');
     expect(mailVerdict({ Status: 0 })).toBe('unknown');
+  });
+});
+
+import { normUsername, usernameProblem } from './signup';
+
+describe('usernames', () => {
+  it('accepts simple ones and cleans them', () => {
+    expect(usernameProblem('jo_kim')).toBeNull();
+    expect(usernameProblem('@Jo.Kim99')).toBeNull();
+    expect(normUsername(' @Jo.Kim99 ')).toBe('jo.kim99');
+  });
+  it('refuses bad ones', () => {
+    expect(usernameProblem('jo')).toMatch(/3/);
+    expect(usernameProblem('a'.repeat(21))).toMatch(/long/);
+    expect(usernameProblem('jo kim')).toMatch(/letters/);
+    expect(usernameProblem('김지원')).toMatch(/letters/);
+    expect(usernameProblem('.jo')).toMatch(/start/);
+    expect(usernameProblem('jo..kim')).toMatch(/dots/);
+    expect(usernameProblem('admin')).toMatch(/taken/);
   });
 });

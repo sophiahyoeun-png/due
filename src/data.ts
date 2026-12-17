@@ -10,7 +10,7 @@ import {
 } from 'firebase/auth';
 import { auth, db } from './firebase';
 import { Kind, makeInviteCode, Todo, verifierMap } from './logic/rules';
-import { DnsAnswer, mailVerdict, signupProblem, TERMS_VERSION } from './logic/signup';
+import { DnsAnswer, mailVerdict, normUsername, signupProblem, TERMS_VERSION, usernameProblem } from './logic/signup';
 
 export interface GroupRules {
   penaltyAmount: number;
@@ -26,6 +26,7 @@ export interface Group {
   inviteCode: string;
   members: string[]; // also the circle order
   memberNames: Record<string, string>;
+  memberHandles: Record<string, string>;
   status: 'forming' | 'active';
   rules: GroupRules;
   signatures: Record<string, boolean>;
@@ -46,6 +47,7 @@ export interface UserDoc {
   email: string;
   groupId: string | null;
   termsVersion?: string;
+  username?: string;
 }
 
 export const DEFAULT_RULES: GroupRules = {
@@ -84,6 +86,7 @@ export function toGroup(id: string, d: DocumentData): Group {
     inviteCode: d.inviteCode,
     members: d.members ?? [],
     memberNames: d.memberNames ?? {},
+    memberHandles: d.memberHandles ?? {},
     status: d.status,
     rules: d.rules,
     signatures: d.signatures ?? {},
@@ -98,19 +101,42 @@ export function toPhoto(id: string, d: DocumentData): Photo {
 
 // ---------- account ----------
 
-export async function signUp(name: string, email: string, password: string, agreed: boolean) {
-  const problem = signupProblem(name, email, password, agreed);
+export async function signUp(name: string, rawUsername: string, email: string, password: string, agreed: boolean) {
+  const problem = signupProblem(name, rawUsername, email, password, agreed);
   if (problem) throw new Error(problem);
+  const username = normUsername(rawUsername);
+  if (!(await usernameFree(username))) throw new Error(TAKEN);
   if ((await canGetMail(email)) === 'no') {
     throw new Error(`"${email.trim().split('@')[1]}" can't receive email. Check the part after @ for a typo.`);
   }
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
   await updateProfile(cred.user, { displayName: name.trim() });
-  await setDoc(doc(db, 'users', cred.user.uid), {
-    name: name.trim(), email: email.trim().toLowerCase(), groupId: null, createdAt: serverTimestamp(),
-    termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp(),
-  });
+  try {
+    await saveProfile(cred.user.uid, username, {
+      name: name.trim(), email: email.trim().toLowerCase(), groupId: null, createdAt: serverTimestamp(),
+      termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp(),
+    });
+  } catch (e) {
+    await deleteUser(cred.user).catch(() => signOut(auth)); // someone took the username a second ago
+    throw usernameFree(username).then((free) => (free ? e : new Error(TAKEN)), () => e);
+  }
   await sendVerifyEmail(cred.user);
+}
+
+const TAKEN = 'That username is taken. Try another one.';
+
+/** Is this username still free? Anyone may look up a username (it only maps to an account id). */
+export async function usernameFree(raw: string): Promise<boolean> {
+  const snap = await getDoc(doc(db, 'usernames', normUsername(raw)));
+  return !snap.exists();
+}
+
+/** Profile and username claim go together, so a username can only belong to one person. */
+async function saveProfile(uid: string, username: string, data: Record<string, unknown>, merge = false) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users', uid), { ...data, username }, { merge });
+  batch.set(doc(db, 'usernames', username), { uid });
+  await batch.commit();
 }
 
 /** Asks public DNS whether the email's domain takes mail. If the lookup itself fails, we don't block (the email link still decides). */
@@ -133,11 +159,18 @@ export async function canGetMail(email: string): Promise<'yes' | 'no' | 'unknown
   }
 }
 
+async function freeUsername(uid: string) {
+  const me = await getDoc(doc(db, 'users', uid));
+  const u = me.exists() ? (me.data().username as string | undefined) : undefined;
+  if (u) await deleteDoc(doc(db, 'usernames', u)).catch(() => {});
+}
+
 /** Typed the wrong email? Remove the unconfirmed account so the email is free, then go back to sign-up. */
 export async function startOver() {
   const user = auth.currentUser;
   if (!user) return;
   try {
+    await freeUsername(user.uid);
     await deleteDoc(doc(db, 'users', user.uid));
     await deleteUser(user);
   } catch {
@@ -174,24 +207,30 @@ export async function signInWithGoogle() {
 export const usesPassword = (user: User) => user.providerData.some((p) => p.providerId === 'password');
 
 /** First visit after Google sign-in (or an older account): save the profile together with the terms agreement. */
-export async function acceptTerms(user: User, name: string, existing: boolean) {
-  const ref = doc(db, 'users', user.uid);
+export async function acceptTerms(user: User, name: string, rawUsername: string, existing: UserDoc | null) {
   const clean = name.trim();
   if (!clean || clean.length > 40) throw new Error('Type your name (40 characters max).');
-  if (existing) {
-    await updateDoc(ref, { name: clean, termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp() });
+  const terms = { name: clean, termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp() };
+  if (existing?.username) {
+    await updateDoc(doc(db, 'users', user.uid), terms);
   } else {
-    await setDoc(ref, {
-      name: clean, email: (user.email ?? '').toLowerCase(), groupId: null, createdAt: serverTimestamp(),
-      termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp(),
-    });
+    const problem = usernameProblem(rawUsername);
+    if (problem) throw new Error(problem);
+    const username = normUsername(rawUsername);
+    if (!(await usernameFree(username))) throw new Error(TAKEN);
+    const base = existing ? terms : { ...terms, email: (user.email ?? '').toLowerCase(), groupId: null, createdAt: serverTimestamp() };
+    try {
+      await saveProfile(user.uid, username, base, !!existing);
+    } catch (e) {
+      throw (await usernameFree(username).catch(() => true)) ? e : new Error(TAKEN);
+    }
   }
   if (!user.displayName) await updateProfile(user, { displayName: clean }).catch(() => {});
 }
 
 // ---------- group ----------
 
-export async function createGroup(user: User, myName: string, groupName: string) {
+export async function createGroup(user: User, myName: string, groupName: string, myHandle?: string) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = makeInviteCode();
     const gref = doc(collection(db, 'groups'));
@@ -202,6 +241,7 @@ export async function createGroup(user: User, myName: string, groupName: string)
       inviteCode: code,
       members: [user.uid],
       memberNames: { [user.uid]: myName },
+      ...(myHandle ? { memberHandles: { [user.uid]: myHandle } } : {}),
       status: 'forming',
       rules: DEFAULT_RULES,
       signatures: {},
@@ -218,7 +258,7 @@ export async function createGroup(user: User, myName: string, groupName: string)
   }
 }
 
-export async function joinGroup(user: User, myName: string, rawCode: string) {
+export async function joinGroup(user: User, myName: string, rawCode: string, myHandle?: string) {
   const code = rawCode.trim().toUpperCase();
   const snap = await getDoc(doc(db, 'inviteCodes', code));
   if (!snap.exists()) throw new Error('No group with that code.');
@@ -227,6 +267,7 @@ export async function joinGroup(user: User, myName: string, rawCode: string) {
     await updateDoc(doc(db, 'groups', groupId), {
       members: arrayUnion(user.uid),
       [`memberNames.${user.uid}`]: myName,
+      ...(myHandle ? { [`memberHandles.${user.uid}`]: myHandle } : {}),
     });
   } catch {
     throw new Error('Could not join. The group may be full (30 people) or already started.');
@@ -348,6 +389,7 @@ export async function leaveGroup(uid: string, groupId: string) {
       const update: Record<string, unknown> = {
         members: rest,
         [`memberNames.${uid}`]: deleteField(),
+        ...(g.memberHandles[uid] ? { [`memberHandles.${uid}`]: deleteField() } : {}),
         [`signatures.${uid}`]: deleteField(),
       };
       if (g.ownerId === uid) update.ownerId = rest[0];
@@ -367,6 +409,7 @@ export async function deleteAccount(user: User, password: string, groupId: strin
   if (usesPassword(user)) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email!, password));
   else await reauthenticateWithPopup(user, new GoogleAuthProvider());
   if (groupId) await leaveGroup(user.uid, groupId);
+  await freeUsername(user.uid);
   await deleteDoc(doc(db, 'users', user.uid));
   await deleteUser(user);
 }

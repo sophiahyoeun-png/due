@@ -3,6 +3,7 @@ import { logIn, resetPassword, signInWithGoogle, signUp } from '../data';
 import { errText } from '../ui';
 import { pendingInvite } from '../invite';
 import { LegalLinks, LegalSheet } from '../components/Legal';
+import { UsernameField } from '../components/UsernameField';
 import { emailSuggestion, passwordProblem } from '../logic/signup';
 
 export function AuthScreen() {
@@ -10,6 +11,7 @@ export function AuthScreen() {
   const [mode, setMode] = useState<'login' | 'signup'>(invite ? 'signup' : 'login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [legal, setLegal] = useState<'terms' | 'privacy' | null>(null);
@@ -30,7 +32,7 @@ export function AuthScreen() {
     setNote('');
     setBusy(true);
     try {
-      if (signup) await signUp(name, email, password, agreed);
+      if (signup) await signUp(name, username, email, password, agreed);
       else await logIn(email.trim(), password);
     } catch (err) {
       setError(errText(err));
@@ -77,7 +79,10 @@ export function AuthScreen() {
         <div className="or-line"><span>or with email</span></div>
         <form onSubmit={submit} className="stack">
           {signup && (
-            <input placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} autoComplete="name" />
+            <>
+              <input placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} autoComplete="name" />
+              <UsernameField value={username} onChange={setUsername} />
+            </>
           )}
           <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           {fix && (

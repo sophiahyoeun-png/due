@@ -20,16 +20,37 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
     function isStr(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function usernamePath(u) { return /databases/$(database)/documents/usernames/$(u); }
+    // The handle really belongs to me (I hold its usernames/ doc).
+    function myHandle(h) { return h is string && get(usernamePath(h)).data.uid == me(); }
 
     // ---------- users ----------
     match /users/{userId} {
       allow read: if signedIn() && me() == userId;
       allow create, update: if signedIn() && me() == userId
-        && request.resource.data.keys().hasOnly(['name', 'email', 'groupId', 'createdAt', 'termsVersion', 'termsAcceptedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'email', 'groupId', 'createdAt', 'termsVersion', 'termsAcceptedAt', 'username'])
         && isStr(request.resource.data.name, 1, 40)
+        // a username must be claimed in usernames/ by me, and can't be changed once set
+        && (!('username' in request.resource.data)
+            || getAfter(usernamePath(request.resource.data.username)).data.uid == me())
+        && (resource == null || !('username' in resource.data)
+            || request.resource.data.get('username', null) == resource.data.username)
         && (!('groupId' in request.resource.data) || request.resource.data.groupId == null
             || request.resource.data.groupId is string);
       allow delete: if signedIn() && me() == userId;
+    }
+
+    // ---------- usernames: name -> uid (one per person, first come first served) ----------
+    match /usernames/{u} {
+      allow get: if true;      // so sign-up can say "taken" before an account exists
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == me()
+        && u.matches('^[a-z0-9._]{3,20}$')
+        && getAfter(/databases/$(database)/documents/users/$(me())).data.username == u;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == me();
     }
 
     // ---------- invite codes: code -> groupId ----------
@@ -95,11 +116,14 @@ service cloud.firestore {
 
       allow create: if verified()
         && request.resource.data.keys().hasOnly(
-             ['name', 'ownerId', 'inviteCode', 'members', 'memberNames', 'status', 'rules', 'signatures', 'createdAt'])
+             ['name', 'ownerId', 'inviteCode', 'members', 'memberNames', 'memberHandles', 'status', 'rules', 'signatures', 'createdAt'])
         && request.resource.data.ownerId == me()
         && request.resource.data.members == [me()]
         && request.resource.data.memberNames.keys().hasOnly([me()])
         && isStr(request.resource.data.memberNames[me()], 1, 40)
+        && (!('memberHandles' in request.resource.data)
+            || (request.resource.data.memberHandles.keys().hasOnly([me()])
+                && myHandle(request.resource.data.memberHandles[me()])))
         && request.resource.data.status == 'forming'
         && request.resource.data.signatures == {}
         && isStr(request.resource.data.name, 1, 40)
@@ -130,9 +154,12 @@ service cloud.firestore {
         && !(me() in resource.data.members)
         && resource.data.members.size() < 30
         && request.resource.data.members == resource.data.members.concat([me()])
-        && changedOnly(['members', 'memberNames'])
+        && changedOnly(['members', 'memberNames', 'memberHandles'])
         && request.resource.data.memberNames.diff(resource.data.memberNames).affectedKeys().hasOnly([me()])
-        && isStr(request.resource.data.memberNames[me()], 1, 40);
+        && isStr(request.resource.data.memberNames[me()], 1, 40)
+        && request.resource.data.get('memberHandles', {}).diff(resource.data.get('memberHandles', {})).affectedKeys().hasOnly([me()])
+        && (!(me() in request.resource.data.get('memberHandles', {}))
+            || myHandle(request.resource.data.memberHandles[me()]));
 
       // 4) Owner starts the group: 2-30 members, everyone signed, rules locked from now on.
       allow update: if verified()
@@ -149,9 +176,11 @@ service cloud.firestore {
       allow update: if verified()
         && me() in resource.data.members
         && resource.data.members.size() > 1
-        && changedOnly(['members', 'memberNames', 'signatures', 'verifierOf', 'ownerId'])
+        && changedOnly(['members', 'memberNames', 'memberHandles', 'signatures', 'verifierOf', 'ownerId'])
         && request.resource.data.members == resource.data.members.removeAll([me()])
         && !(me() in request.resource.data.memberNames)
+        && request.resource.data.get('memberHandles', {}).diff(resource.data.get('memberHandles', {})).affectedKeys().hasOnly([me()])
+        && !(me() in request.resource.data.get('memberHandles', {}))
         && !(me() in request.resource.data.signatures)
         && request.resource.data.ownerId ==
              (resource.data.ownerId == me() ? request.resource.data.members[0] : resource.data.ownerId)

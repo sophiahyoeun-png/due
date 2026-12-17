@@ -242,3 +242,49 @@ describe('email confirmation', () => {
     await assertSucceeds(join('b'));
   });
 });
+
+describe('usernames', () => {
+  const profile = (u?: string) => ({ name: 'Jo', email: 'jo@x.com', groupId: null, createdAt: now(), ...(u ? { username: u } : {}) });
+  async function claim(uid: string, u: string, who = db(uid)) {
+    const b = who.batch();
+    b.set(who.doc(`users/${uid}`), profile(u));
+    b.set(who.doc(`usernames/${u}`), { uid });
+    await b.commit();
+  }
+
+  it('claims a username together with the profile, even before the email is confirmed', async () => {
+    await assertSucceeds(claim('a', 'jo_kim', unconfirmed('a')));
+    await assertSucceeds(env.unauthenticatedContext().firestore().doc('usernames/jo_kim').get());
+  });
+  it('two people cannot have the same username', async () => {
+    await claim('a', 'jo_kim');
+    await assertFails(claim('b', 'jo_kim'));
+    await assertFails(db('b').doc('usernames/jo_kim').set({ uid: 'b' }));
+    await assertFails(db('b').doc('usernames/jo_kim').delete());
+  });
+  it('a profile cannot point at a username it does not own, or change it later', async () => {
+    await claim('a', 'jo_kim');
+    await assertFails(db('b').doc('users/b').set(profile('jo_kim')));
+    await assertFails(db('a').doc('users/a').update({ username: 'other' }));
+    await assertSucceeds(db('a').doc('users/a').update({ groupId: null }));
+  });
+  it('a username claim needs a matching profile, and a valid name', async () => {
+    await assertFails(db('a').doc('usernames/jo_kim').set({ uid: 'a' }));
+    await assertFails(claim('a', 'Jo Kim'));
+    await assertFails(env.unauthenticatedContext().firestore().collection('usernames').get());
+  });
+  it('group handles must be your own username', async () => {
+    await claim('a', 'ann');
+    await claim('b', 'ben');
+    const a = db('a');
+    const batch = a.batch();
+    batch.set(a.doc(`groups/${G}`), {
+      name: 'Crew', ownerId: 'a', inviteCode: 'ABC234', members: ['a'], memberNames: { a: 'Ann' }, memberHandles: { a: 'ann' },
+      status: 'forming', rules, signatures: {}, createdAt: now(),
+    });
+    batch.set(a.doc('inviteCodes/ABC234'), { groupId: G, createdBy: 'a' });
+    await assertSucceeds(batch.commit());
+    await assertFails(db('b').doc(`groups/${G}`).update({ members: FV.arrayUnion('b'), 'memberNames.b': 'Ben', 'memberHandles.b': 'ann' }));
+    await assertSucceeds(db('b').doc(`groups/${G}`).update({ members: FV.arrayUnion('b'), 'memberNames.b': 'Ben', 'memberHandles.b': 'ben' }));
+  });
+});
