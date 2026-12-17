@@ -5,14 +5,17 @@ rules_version = '2';
 //  - proof only before the deadline (or within 6h after a first rejection)
 //  - verifier can decide only within 24h of a submit (after that it counts as auto-approved)
 //  - only the previous person in the circle can verify you
+//  - only people who confirmed their email can see or change groups, to-dos and photos
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+    // A confirmed email (the person clicked the link we sent). Needed for everything except their own profile.
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
     function me() { return request.auth.uid; }
     function groupPath(gid) { return /databases/$(database)/documents/groups/$(gid); }
     function group(gid) { return get(groupPath(gid)).data; }
-    function isMember(gid) { return signedIn() && me() in group(gid).members; }
+    function isMember(gid) { return verified() && me() in group(gid).members; }
     function changedOnly(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -22,7 +25,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if signedIn() && me() == userId;
       allow create, update: if signedIn() && me() == userId
-        && request.resource.data.keys().hasOnly(['name', 'email', 'groupId', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'email', 'groupId', 'createdAt', 'termsVersion', 'termsAcceptedAt'])
         && isStr(request.resource.data.name, 1, 40)
         && (!('groupId' in request.resource.data) || request.resource.data.groupId == null
             || request.resource.data.groupId is string);
@@ -31,15 +34,15 @@ service cloud.firestore {
 
     // ---------- invite codes: code -> groupId ----------
     match /inviteCodes/{code} {
-      allow get: if signedIn();
+      allow get: if verified();
       allow list: if false;
-      allow create: if signedIn()
+      allow create: if verified()
         && request.resource.data.keys().hasOnly(['groupId', 'createdBy'])
         && request.resource.data.createdBy == me()
         && getAfter(groupPath(request.resource.data.groupId)).data.ownerId == me()
         && getAfter(groupPath(request.resource.data.groupId)).data.inviteCode == code;
       allow update: if false;
-      allow delete: if signedIn() && resource.data.createdBy == me();
+      allow delete: if verified() && resource.data.createdBy == me();
     }
 
     // ---------- groups ----------
@@ -58,13 +61,19 @@ service cloud.firestore {
         && (n < 1 || v[m[0]] == m[n - 1])
         && (n < 2 || v[m[1]] == m[0])
         && (n < 3 || v[m[2]] == m[1])
-        && (n < 4 || v[m[3]] == m[2]);
+        && (n < 4 || v[m[3]] == m[2])
+        && (n < 5 || v[m[4]] == m[3])
+        && (n < 6 || v[m[5]] == m[4])
+        && (n < 7 || v[m[6]] == m[5])
+        && (n < 8 || v[m[7]] == m[6])
+        && (n < 9 || v[m[8]] == m[7])
+        && (n < 10 || v[m[9]] == m[8]);
     }
 
     match /groups/{gid} {
-      allow read: if signedIn() && me() in resource.data.members;
+      allow read: if verified() && me() in resource.data.members;
 
-      allow create: if signedIn()
+      allow create: if verified()
         && request.resource.data.keys().hasOnly(
              ['name', 'ownerId', 'inviteCode', 'members', 'memberNames', 'status', 'rules', 'signatures', 'createdAt'])
         && request.resource.data.ownerId == me()
@@ -79,7 +88,7 @@ service cloud.firestore {
         && validRules(request.resource.data.rules);
 
       // 1) Owner edits name/rules while forming. Any change wipes all signatures.
-      allow update: if signedIn()
+      allow update: if verified()
         && resource.data.status == 'forming'
         && me() == resource.data.ownerId
         && changedOnly(['name', 'rules', 'signatures'])
@@ -88,7 +97,7 @@ service cloud.firestore {
         && validRules(request.resource.data.rules);
 
       // 2) A member signs the rules (only their own signature, only "true").
-      allow update: if signedIn()
+      allow update: if verified()
         && resource.data.status == 'forming'
         && me() in resource.data.members
         && changedOnly(['signatures'])
@@ -96,20 +105,20 @@ service cloud.firestore {
         && request.resource.data.signatures[me()] == true;
 
       // 3) Join with the invite code: add only yourself, at the end, max 4.
-      allow update: if signedIn()
+      allow update: if verified()
         && resource.data.status == 'forming'
         && !(me() in resource.data.members)
-        && resource.data.members.size() < 4
+        && resource.data.members.size() < 10
         && request.resource.data.members == resource.data.members.concat([me()])
         && changedOnly(['members', 'memberNames'])
         && request.resource.data.memberNames.diff(resource.data.memberNames).affectedKeys().hasOnly([me()])
         && isStr(request.resource.data.memberNames[me()], 1, 40);
 
-      // 4) Owner starts the group: 3-4 members, everyone signed, rules locked from now on.
-      allow update: if signedIn()
+      // 4) Owner starts the group: 2-10 members, everyone signed, rules locked from now on.
+      allow update: if verified()
         && resource.data.status == 'forming'
         && me() == resource.data.ownerId
-        && resource.data.members.size() >= 3 && resource.data.members.size() <= 4
+        && resource.data.members.size() >= 2 && resource.data.members.size() <= 10
         && resource.data.signatures.keys().hasAll(resource.data.members)
         && changedOnly(['status', 'startedAt', 'verifierOf'])
         && request.resource.data.status == 'active'
@@ -117,7 +126,7 @@ service cloud.firestore {
         && circleOk(resource.data.members, request.resource.data.verifierOf);
 
       // 5) Leave (used by "delete my account"). The circle closes up without you.
-      allow update: if signedIn()
+      allow update: if verified()
         && me() in resource.data.members
         && resource.data.members.size() > 1
         && changedOnly(['members', 'memberNames', 'signatures', 'verifierOf', 'ownerId'])
@@ -130,7 +139,7 @@ service cloud.firestore {
             || circleOk(request.resource.data.members, request.resource.data.verifierOf));
 
       // Delete: owner while forming, or the last member.
-      allow delete: if signedIn()
+      allow delete: if verified()
         && ((resource.data.status == 'forming' && me() == resource.data.ownerId)
             || resource.data.members == [me()]);
 
@@ -194,7 +203,7 @@ service cloud.firestore {
           && (!('reason' in request.resource.data) || isStr(request.resource.data.reason, 0, 300));
 
         // Delete: typo fix (10 min after creating, still planned), or after you left the group.
-        allow delete: if signedIn()
+        allow delete: if verified()
           && resource.data.ownerId == me()
           && ((isMember(gid)
                 && resource.data.status == 'planned'
@@ -228,7 +237,7 @@ service cloud.firestore {
           allow update: if false;
 
           // Remove a photo before sending it, or clean up after leaving the group.
-          allow delete: if signedIn()
+          allow delete: if verified()
             && resource.data.ownerId == me()
             && ((isMember(gid) && canAddNow(todo(), resource.data.round))
                 || !exists(groupPath(gid))
@@ -252,7 +261,7 @@ service cloud.firestore {
 
     // ---------- reports of inappropriate photos (read them in the Firebase console) ----------
     match /reports/{rid} {
-      allow create: if signedIn()
+      allow create: if verified()
         && request.resource.data.keys().hasOnly(['groupId', 'todoId', 'photoId', 'photoOwnerId', 'reporterId', 'reason', 'createdAt'])
         && request.resource.data.reporterId == me()
         && isMember(request.resource.data.groupId)

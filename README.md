@@ -1,6 +1,6 @@
 # Due
 
-A private accountability website for 3–4 close friends.
+A private accountability website for 2 or more friends.
 Plan to-dos each morning, prove each one with photos, and the friend before you in the circle checks it.
 
 Built with React + TypeScript + Vite, Firebase Auth and Firestore (free Spark plan). No Firebase Storage: photos are shrunk in the browser and saved as text, one Firestore document per photo.
@@ -19,7 +19,7 @@ Open https://console.firebase.google.com and pick the project **due-app-f82f6**.
    Location: pick one near you (for Korea: `asia-northeast3 (Seoul)`). You cannot change it later.
    Choose **production mode**.
 
-3. **Security rules** (they keep each group's data private)
+3. **Security rules** (they keep each group's data private, and let in only people who confirmed their email)
    *Firestore Database* → *Rules* tab → delete what is there → paste everything from the file `firestore.rules` in this repo → *Publish*.
    Do this again only if `firestore.rules` changes.
 

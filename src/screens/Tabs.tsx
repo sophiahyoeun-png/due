@@ -6,6 +6,7 @@ import {
   outcome, personCheckedBy, streak, Todo, verifierFor,
 } from '../logic/rules';
 import { AccountActions } from '../components/AccountActions';
+import { LegalLinks } from '../components/Legal';
 import { Avatar, dayLabel, errText, formatAmount, nameOf, penaltyText, RulesList, TodoRow } from '../ui';
 
 export interface TabProps {
@@ -321,6 +322,7 @@ export function MeTab({ g, me, user, todos, now }: TabProps & { user: User }) {
         </p>
       </section>
       <AccountActions user={user} groupId={g.id} />
+      <LegalLinks className="center" />
     </div>
   );
 }

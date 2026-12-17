@@ -58,7 +58,7 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
             Copy code
           </button>
         </div>
-        <p className="muted small">Share it with {MIN_MEMBERS - 1}–{MAX_MEMBERS - 1} friends.</p>
+        <p className="muted small">Share it with your friends (up to {MAX_MEMBERS - 1}).</p>
       </div>
 
       <div className="card">
@@ -130,7 +130,7 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
           </button>
           {!ready && (
             <p className="muted small center">
-              Start needs {MIN_MEMBERS}–{MAX_MEMBERS} members and every signature.
+              Start needs at least {MIN_MEMBERS} members (up to {MAX_MEMBERS}) and every signature.
             </p>
           )}
         </>

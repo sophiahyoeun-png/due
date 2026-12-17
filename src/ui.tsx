@@ -125,7 +125,7 @@ export function errText(e: unknown): string {
   const code = (e as { code?: string })?.code ?? '';
   if (code.includes('invalid-credential') || code.includes('wrong-password')) return 'Wrong email or password.';
   if (code.includes('email-already-in-use')) return 'This email already has an account. Log in instead.';
-  if (code.includes('weak-password')) return 'Password needs at least 6 characters.';
+  if (code.includes('weak-password') || code.includes('password-does-not-meet-requirements')) return 'Password needs at least 8 characters, with a letter and a number.';
   if (code.includes('invalid-email')) return 'That email does not look right.';
   if (code.includes('too-many-requests')) return 'Too many tries. Wait a minute and try again.';
   if (code.includes('permission-denied')) return 'Not allowed right now (maybe the time window closed).';

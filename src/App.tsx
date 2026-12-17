@@ -6,6 +6,7 @@ import { outcome } from './logic/rules';
 import { AuthScreen } from './screens/AuthScreen';
 import { GroupSetup } from './screens/GroupSetup';
 import { Lobby } from './screens/Lobby';
+import { VerifyEmail } from './screens/VerifyEmail';
 import { CheckTab, HomeTab, LedgerTab, MeTab, MineTab } from './screens/Tabs';
 import { TodoSheet } from './components/TodoSheet';
 import { Icon } from './ui';
@@ -14,6 +15,13 @@ export default function App() {
   const user = useAuthUser();
   if (user === undefined) return <Splash />;
   if (user === null) return <AuthScreen />;
+  return <Gate user={user} />;
+}
+
+/** Only confirmed emails get in. */
+function Gate({ user }: { user: User }) {
+  const [, bump] = useState(0);
+  if (!user.emailVerified) return <VerifyEmail user={user} onVerified={() => bump((n) => n + 1)} />;
   return <SignedIn user={user} />;
 }
 

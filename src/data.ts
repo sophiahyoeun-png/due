@@ -5,10 +5,11 @@ import {
 } from 'firebase/firestore';
 import {
   createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential,
-  sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile, User,
+  sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile, User,
 } from 'firebase/auth';
 import { auth, db } from './firebase';
 import { Kind, makeInviteCode, Todo, verifierMap } from './logic/rules';
+import { signupProblem, TERMS_VERSION } from './logic/signup';
 
 export interface GroupRules {
   penaltyAmount: number;
@@ -95,10 +96,21 @@ export function toPhoto(id: string, d: DocumentData): Photo {
 
 // ---------- account ----------
 
-export async function signUp(name: string, email: string, password: string) {
-  const cred = await createUserWithEmailAndPassword(auth, email, password);
-  await updateProfile(cred.user, { displayName: name });
-  await setDoc(doc(db, 'users', cred.user.uid), { name, email, groupId: null, createdAt: serverTimestamp() });
+export async function signUp(name: string, email: string, password: string, agreed: boolean) {
+  const problem = signupProblem(name, email, password, agreed);
+  if (problem) throw new Error(problem);
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  await updateProfile(cred.user, { displayName: name.trim() });
+  await setDoc(doc(db, 'users', cred.user.uid), {
+    name: name.trim(), email: email.trim().toLowerCase(), groupId: null, createdAt: serverTimestamp(),
+    termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp(),
+  });
+  await sendVerifyEmail(cred.user);
+}
+
+/** Email with a link that proves the address is real. Due stays locked until it is clicked. */
+export async function sendVerifyEmail(user: User) {
+  await sendEmailVerification(user, { url: `${window.location.origin}${import.meta.env.BASE_URL}` });
 }
 
 export async function logIn(email: string, password: string) {
@@ -162,7 +174,7 @@ export async function joinGroup(user: User, myName: string, rawCode: string) {
       [`memberNames.${user.uid}`]: myName,
     });
   } catch {
-    throw new Error('Could not join. The group may be full (4 people) or already started.');
+    throw new Error('Could not join. The group may be full (10 people) or already started.');
   }
   await updateDoc(doc(db, 'users', user.uid), { groupId });
 }

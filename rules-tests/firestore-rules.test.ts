@@ -13,7 +13,8 @@ const now = () => FV.serverTimestamp();
 const inHours = (h: number) => TS.fromMillis(Date.now() + h * 3600_000);
 
 let env: RulesTestEnvironment;
-const db = (uid: string) => env.authenticatedContext(uid).firestore();
+const db = (uid: string) => env.authenticatedContext(uid, { email_verified: true }).firestore();
+const unconfirmed = (uid: string) => env.authenticatedContext(uid, { email_verified: false }).firestore();
 const G = 'g1';
 const rules = { penaltyAmount: 5000, penaltyUnit: '₩', penaltyText: 'into the trip fund', planByHour: 10 };
 
@@ -78,11 +79,11 @@ describe('forming a group', () => {
     await assertSucceeds(db('b').doc(`groups/${G}`).get());
   });
 
-  it('you can only add yourself, and max 4 people', async () => {
+  it('you can only add yourself, and max 10 people', async () => {
     await createGroup();
     await assertFails(db('b').doc(`groups/${G}`).update({ members: FV.arrayUnion('c') }));
-    await join('b'); await join('c'); await join('d');
-    await assertFails(join('e'));
+    for (const u of 'bcdefghij') await join(u);
+    await assertFails(join('k'));
   });
 
   it('only the owner edits rules, and editing wipes signatures', async () => {
@@ -112,9 +113,11 @@ describe('forming a group', () => {
     await assertFails(join('d'));
   });
 
-  it('cannot start with only 2 people', async () => {
-    await createGroup(); await join('b'); await sign('a'); await sign('b');
-    await assertFails(db('a').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: { a: 'b', b: 'a' } }));
+  it('can start with 2 people who check each other, but not alone', async () => {
+    await createGroup(); await sign('a');
+    await assertFails(db('a').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: { a: 'a' } }));
+    await join('b'); await sign('a'); await sign('b');
+    await assertSucceeds(db('a').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: { a: 'b', b: 'a' } }));
   });
 });
 
@@ -207,5 +210,24 @@ describe('to-dos, photos and verification', () => {
     }));
     await assertFails(db('b').doc(`groups/${G}`).get());
     await assertSucceeds(todo('b').delete());
+  });
+});
+
+describe('email confirmation', () => {
+  it('lets an unconfirmed person save only their own profile', async () => {
+    const u = unconfirmed('z');
+    await assertSucceeds(u.doc('users/z').set({ name: 'Zed', email: 'z@x.com', groupId: null, createdAt: now(), termsVersion: '2026-12-17', termsAcceptedAt: now() }));
+    await assertFails(u.doc('users/z').set({ name: 'Zed', isAdmin: true }));
+    await assertFails(u.doc(`groups/${G}x`).set({
+      name: 'Crew', ownerId: 'z', inviteCode: 'ZZZ234', members: ['z'], memberNames: { z: 'Zed' },
+      status: 'forming', rules, signatures: {}, createdAt: now(),
+    }));
+  });
+  it('keeps unconfirmed people out of groups and invite codes', async () => {
+    await createGroup();
+    const u = unconfirmed('z');
+    await assertFails(u.doc('inviteCodes/ABC234').get());
+    await assertFails(u.doc(`groups/${G}`).update({ members: FV.arrayUnion('z'), 'memberNames.z': 'Z' }));
+    await assertSucceeds(join('b'));
   });
 });

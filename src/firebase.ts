@@ -28,6 +28,7 @@ const app = initializeApp(
 );
 
 export const auth = getAuth(app);
+auth.useDeviceLanguage(); // emails (confirm, reset) come in the phone's language, e.g. Korean
 export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });

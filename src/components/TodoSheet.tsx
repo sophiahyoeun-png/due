@@ -46,6 +46,18 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
     }
   }
 
+  // First photo ever: a short reminder of what happens to photos, agreed once per device.
+  const [notice, setNotice] = useState(false);
+  function pickPhotos() {
+    if (localStorage.getItem('due.photoNotice') === '1') fileRef.current?.click();
+    else setNotice(true);
+  }
+  function agreePhotos() {
+    localStorage.setItem('due.photoNotice', '1');
+    setNotice(false);
+    fileRef.current?.click();
+  }
+
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
     await run('Adding photos…', async () => {
@@ -118,7 +130,7 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
                   </div>
                 ))}
                 {editable && r === round && (
-                  <button className="photo add" onClick={() => fileRef.current?.click()} disabled={!!busy}>
+                  <button className="photo add" onClick={pickPhotos} disabled={!!busy}>
                     <Icon name="camera" size={28} />
                     <span>Add photos</span>
                   </button>
@@ -129,6 +141,21 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
         })}
         <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => onFiles(e.target.files)} />
 
+        {notice && (
+          <div className="card photo-notice">
+            <h3>Before your first photo</h3>
+            <ul>
+              <li>Only your group can see your photos.</li>
+              <li>We never sell them or use them for ads or AI.</li>
+              <li>Photos only, no videos. They're made smaller before upload.</li>
+              <li>Don't include other people without their permission.</li>
+            </ul>
+            <div className="two">
+              <button className="btn" onClick={() => setNotice(false)}>Not now</button>
+              <button className="btn primary" onClick={agreePhotos}>OK, choose photos</button>
+            </div>
+          </div>
+        )}
         {error && <p className="error">{error}</p>}
         {busy && <p className="muted">{busy}</p>}
 

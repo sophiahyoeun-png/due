@@ -40,11 +40,13 @@ describe('circle of verification', () => {
 });
 
 describe('starting a group', () => {
-  it('needs 3-4 members who all signed', () => {
-    expect(canStartGroup(['a', 'b'], { a: true, b: true })).toBe(false);
-    expect(canStartGroup(['a', 'b', 'c'], { a: true, b: true })).toBe(false);
+  it('needs 2-10 members who all signed', () => {
+    expect(canStartGroup(['a'], { a: true })).toBe(false);
+    expect(canStartGroup(['a', 'b'], { a: true })).toBe(false);
+    expect(canStartGroup(['a', 'b'], { a: true, b: true })).toBe(true);
     expect(canStartGroup(['a', 'b', 'c'], { a: true, b: true, c: true })).toBe(true);
-    expect(canStartGroup(['a', 'b', 'c', 'd', 'e'], { a: true, b: true, c: true, d: true, e: true })).toBe(false);
+    const eleven = 'abcdefghijk'.split('');
+    expect(canStartGroup(eleven, Object.fromEntries(eleven.map((m) => [m, true])))).toBe(false);
   });
 });
 

@@ -6,8 +6,8 @@ export const AUTO_APPROVE_MS = 24 * HOUR; // verifier has 24h, then auto-approve
 export const GRACE_MS = 6 * HOUR; // one resubmit allowed within 6h of a rejection
 export const DELETE_WINDOW_MS = 10 * 60 * 1000; // a to-do can be deleted for 10 min after creating (typo fix)
 export const MAX_PHOTO_CHARS = 700_000;
-export const MIN_MEMBERS = 3;
-export const MAX_MEMBERS = 4;
+export const MIN_MEMBERS = 2;
+export const MAX_MEMBERS = 10;
 
 export type Kind = 'daily' | 'long';
 export type StoredStatus = 'planned' | 'submitted' | 'approved' | 'rejected';
