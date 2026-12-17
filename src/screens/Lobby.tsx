@@ -4,6 +4,7 @@ import { Group, GroupRules, leaveGroup, saveRules, signRules, startGroup } from 
 import { AccountActions } from '../components/AccountActions';
 import { canStartGroup, MAX_MEMBERS, MIN_MEMBERS } from '../logic/rules';
 import { Avatar, errText, nameOf, RulesList } from '../ui';
+import { inviteLink } from '../invite';
 
 export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
   const isOwner = g.ownerId === me;
@@ -33,14 +34,30 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
       <div className="card center">
         <div className="muted small">Invite code for {g.name}</div>
         <div className="invite">{g.inviteCode}</div>
-        <button
-          className="link"
-          onClick={() => {
-            navigator.clipboard?.writeText(g.inviteCode).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
-          }}
-        >
-          {copied ? 'Copied' : 'Copy code'}
-        </button>
+        <div className="invite-acts">
+          <button
+            className="btn primary"
+            onClick={async () => {
+              const url = inviteLink(g.inviteCode);
+              const text = `Join my Due group "${g.name}": ${url} (code ${g.inviteCode})`;
+              try {
+                if (navigator.share) { await navigator.share({ title: 'Join my Due group', text, url }); return; }
+                await navigator.clipboard.writeText(text);
+                setCopied(true); setTimeout(() => setCopied(false), 1500);
+              } catch { /* closed the share sheet */ }
+            }}
+          >
+            {copied ? 'Link copied' : 'Share invite link'}
+          </button>
+          <button
+            className="btn"
+            onClick={() => {
+              navigator.clipboard?.writeText(g.inviteCode).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+            }}
+          >
+            Copy code
+          </button>
+        </div>
         <p className="muted small">Share it with {MIN_MEMBERS - 1}–{MAX_MEMBERS - 1} friends.</p>
       </div>
 

@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import { captureInvite } from './invite';
+
+captureInvite();
 
 const root = createRoot(document.getElementById('root')!);
 const env = import.meta.env;

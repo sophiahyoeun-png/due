@@ -1,9 +1,11 @@
 import { FormEvent, useState } from 'react';
 import { logIn, resetPassword, signUp } from '../data';
 import { errText } from '../ui';
+import { pendingInvite } from '../invite';
 
 export function AuthScreen() {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const invite = pendingInvite();
+  const [mode, setMode] = useState<'login' | 'signup'>(invite ? 'signup' : 'login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -43,6 +45,7 @@ export function AuthScreen() {
       <div className="auth-card">
         <h1 className="wordmark big">Due</h1>
         <p className="muted center">Plan it. Prove it. Your friends check.</p>
+        {invite && <p className="invited">You're invited to a group (code <b>{invite}</b>). {mode === 'signup' ? 'Sign up' : 'Log in'} to join.</p>}
         <form onSubmit={submit} className="stack">
           {mode === 'signup' && (
             <input placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} autoComplete="name" />
@@ -75,6 +78,7 @@ export function AuthScreen() {
         )}
       </div>
       <section className="about">
+        <p className="hero">Plan it. Prove it.<br />Your friends check.</p>
         <h2>How Due works</h2>
         <ol>
           <li><span>Make a group of 3 or 4 friends and agree on a penalty for each miss.</span></li>

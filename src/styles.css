@@ -160,6 +160,7 @@ label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color:
 .auth-card.switch { padding: 16px; text-align: center; }
 .about { width: 100%; max-width: 380px; margin-top: 16px; padding: 0 6px; }
 .about h2 { font-size: 22px; font-weight: 300; margin: 0 0 12px; }
+.hero { display: none; }
 .about ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: s; }
 .about li { display: flex; gap: 12px; align-items: baseline; counter-increment: s; }
 .about li::before { content: counter(s); font-size: 28px; font-weight: 200; min-width: 22px; }
@@ -264,4 +265,58 @@ label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color:
 @media (min-width: 768px) {
   .sheet-backdrop { align-items: center; }
   .sheet { border-radius: 32px; max-height: 88vh; }
+}
+
+/* invites */
+.invited { background: var(--lime); color: #2c3310; border-radius: 18px; padding: 10px 14px; font-size: 14px; margin: -8px 0 16px; text-align: center; }
+.invite-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0 8px; }
+
+/* ---------- computers and tablets ---------- */
+@media (min-width: 900px) {
+  /* bottom bar becomes a glass side bar with labels */
+  .tabbar {
+    left: 28px; top: 50%; bottom: auto; transform: translateY(-50%);
+    flex-direction: column; gap: 6px; padding: 10px; border-radius: 30px; width: 196px;
+  }
+  .tabbar button { width: 100%; height: 50px; border-radius: 999px; display: flex; justify-content: flex-start; gap: 12px; padding: 0 16px; background: transparent; }
+  .tabbar button:hover { transform: translateX(3px); background: var(--glass2); }
+  .tabbar button.on { background: var(--blk); color: var(--onblk); }
+  .tab-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 15px; font-weight: 400; }
+  .badge { position: static; margin-left: auto; }
+
+  .app { padding: 0 32px 40px 252px; }
+  .topbar, .page { max-width: 1080px; }
+  .topbar { padding-top: 28px; }
+  .topbar .wordmark { font-size: 52px; }
+
+  /* cards sit side by side */
+  .page { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; align-items: start; padding: 12px 0 40px; }
+  .page > :not(.card) { grid-column: 1 / -1; }
+  .page > .card { margin-top: 0; }
+
+  /* sign-up, group setup and lobby: centered, two columns */
+  .page.narrow { max-width: 900px; padding-top: 56px; }
+  .page.narrow > .wordmark { font-size: 56px; font-weight: 200; }
+  .or { display: none; }
+  .app:has(.page.narrow) { padding-left: 32px; }
+
+  /* sign in: story on the left, form on the right */
+  .auth {
+    display: grid; grid-template-columns: 1fr 380px; grid-template-areas: "about card" "about switch";
+    gap: 0 64px; max-width: 980px; margin: 0 auto; align-content: center; justify-content: center;
+  }
+  .auth-card { grid-area: card; }
+  .auth-card.switch { grid-area: switch; }
+  .about { grid-area: about; max-width: 460px; align-self: center; margin: 0; }
+  .hero { display: block; font-size: 52px; font-weight: 200; letter-spacing: -1.5px; line-height: 1.05; margin: 0 0 36px; }
+  .about li { font-size: 18px; }
+  .about li::before { font-size: 40px; min-width: 34px; }
+
+  /* to-do detail: a wider dialog with more photos per row */
+  .sheet { max-width: 760px; padding: 28px 32px 32px; }
+  .photo-grid { grid-template-columns: repeat(4, 1fr); }
+}
+@media (min-width: 1400px) {
+  .page { grid-template-columns: repeat(3, 1fr); }
+  .page.narrow { grid-template-columns: repeat(2, 1fr); }
 }

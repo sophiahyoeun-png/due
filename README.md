@@ -45,6 +45,7 @@ In this repo on github.com:
 
 3. **Build it:** *Actions* tab → *Website* → *Run workflow*. After about 2 minutes it turns green.
 4. Your address is **https://YOUR-GITHUB-NAME.github.io/REPO-NAME/**. Anyone can open it and sign up.
+   To invite friends, start a group and tap **Share invite link**: the link opens Due with your code already filled in.
    **iPhone:** open it in Safari → Share → *Add to Home Screen*.
 
 After that, every change pushed to `main` updates the website by itself.

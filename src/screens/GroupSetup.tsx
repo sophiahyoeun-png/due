@@ -3,10 +3,12 @@ import { User } from 'firebase/auth';
 import { AccountActions } from '../components/AccountActions';
 import { createGroup, joinGroup } from '../data';
 import { errText } from '../ui';
+import { clearInvite, pendingInvite } from '../invite';
 
 export function GroupSetup({ user, myName }: { user: User; myName: string }) {
   const [groupName, setGroupName] = useState('');
-  const [code, setCode] = useState('');
+  const invited = pendingInvite();
+  const [code, setCode] = useState(invited);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -28,16 +30,10 @@ export function GroupSetup({ user, myName }: { user: User; myName: string }) {
       <h1 className="wordmark">Due</h1>
       <p className="lead">Hi {myName}. Start a group, or join your friends with their code.</p>
 
-      <form className="card stack" onSubmit={(e) => run(e, () => createGroup(user, myName, groupName.trim()))}>
-        <h3>Start a group</h3>
-        <input placeholder="Group name" value={groupName} onChange={(e) => setGroupName(e.target.value)} required maxLength={40} />
-        <button className="btn primary block" disabled={busy}>Create group</button>
-      </form>
-
-      <div className="or">or</div>
-
-      <form className="card stack" onSubmit={(e) => run(e, () => joinGroup(user, myName, code))}>
+{invited ? (<>
+      <form className="card stack" onSubmit={(e) => run(e, () => joinGroup(user, myName, code).then(clearInvite))}>
         <h3>Join with a code</h3>
+        {invited && <p className="muted small">Your invite code is filled in. Just tap Join.</p>}
         <input
           placeholder="6-letter code"
           value={code}
@@ -50,6 +46,41 @@ export function GroupSetup({ user, myName }: { user: User; myName: string }) {
         />
         <button className="btn block" disabled={busy}>Join group</button>
       </form>
+
+      <div className="or">or</div>
+
+      <form className="card stack" onSubmit={(e) => run(e, () => createGroup(user, myName, groupName.trim()))}>
+        <h3>Start a group</h3>
+        <input placeholder="Group name" value={groupName} onChange={(e) => setGroupName(e.target.value)} required maxLength={40} />
+        <button className="btn primary block" disabled={busy}>Create group</button>
+      </form>
+
+</>) : (<>
+      <form className="card stack" onSubmit={(e) => run(e, () => createGroup(user, myName, groupName.trim()))}>
+        <h3>Start a group</h3>
+        <input placeholder="Group name" value={groupName} onChange={(e) => setGroupName(e.target.value)} required maxLength={40} />
+        <button className="btn primary block" disabled={busy}>Create group</button>
+      </form>
+
+      <div className="or">or</div>
+
+      <form className="card stack" onSubmit={(e) => run(e, () => joinGroup(user, myName, code).then(clearInvite))}>
+        <h3>Join with a code</h3>
+        {invited && <p className="muted small">Your invite code is filled in. Just tap Join.</p>}
+        <input
+          placeholder="6-letter code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          required
+          minLength={6}
+          maxLength={6}
+          className="code-input"
+          autoCapitalize="characters"
+        />
+        <button className="btn block" disabled={busy}>Join group</button>
+      </form>
+
+</>)}
 
       {error && <p className="error center">{error}</p>}
       <AccountActions user={user} groupId={null} />
