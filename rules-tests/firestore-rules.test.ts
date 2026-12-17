@@ -1,0 +1,211 @@
+// Tests for firestore.rules. Run with: npm run test:rules  (needs Java; starts the Firestore emulator)
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import {
+  assertFails, assertSucceeds, initializeTestEnvironment, RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/firestore';
+
+const FV = firebase.firestore.FieldValue;
+const TS = firebase.firestore.Timestamp;
+const now = () => FV.serverTimestamp();
+const inHours = (h: number) => TS.fromMillis(Date.now() + h * 3600_000);
+
+let env: RulesTestEnvironment;
+const db = (uid: string) => env.authenticatedContext(uid).firestore();
+const G = 'g1';
+const rules = { penaltyAmount: 5000, penaltyUnit: '₩', penaltyText: 'into the trip fund', planByHour: 10 };
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-due',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
+  });
+});
+afterAll(async () => { await env.cleanup(); });
+beforeEach(async () => { await env.clearFirestore(); });
+
+async function createGroup() {
+  const a = db('a');
+  const batch = a.batch();
+  batch.set(a.doc(`groups/${G}`), {
+    name: 'Crew', ownerId: 'a', inviteCode: 'ABC234', members: ['a'], memberNames: { a: 'Ann' },
+    status: 'forming', rules, signatures: {}, createdAt: now(),
+  });
+  batch.set(a.doc('inviteCodes/ABC234'), { groupId: G, createdBy: 'a' });
+  await batch.commit();
+}
+const join = (uid: string) =>
+  db(uid).doc(`groups/${G}`).update({ members: FV.arrayUnion(uid), [`memberNames.${uid}`]: uid.toUpperCase() });
+const sign = (uid: string) => db(uid).doc(`groups/${G}`).update({ [`signatures.${uid}`]: true });
+
+async function activeGroup() {
+  await createGroup();
+  for (const u of ['b', 'c', 'd']) await join(u);
+  for (const u of ['a', 'b', 'c', 'd']) await sign(u);
+  await db('a').doc(`groups/${G}`).update({
+    status: 'active', startedAt: now(), verifierOf: { a: 'd', b: 'a', c: 'b', d: 'c' },
+  });
+}
+const todoData = (owner: string, verifier: string) => ({
+  ownerId: owner, verifierId: verifier, title: 'Gym', kind: 'daily', day: '2026-12-17',
+  deadline: inHours(5), status: 'planned', round: 1, photoCount: 0, createdAt: now(),
+});
+const photo = (owner: string, round = 1, size = 2000) => ({
+  data: 'data:image/jpeg;base64,' + 'A'.repeat(size), ownerId: owner, round, createdAt: now(),
+});
+
+describe('users', () => {
+  it('can write only your own profile', async () => {
+    await assertSucceeds(db('a').doc('users/a').set({ name: 'Ann', email: 'a@x.com', groupId: null, createdAt: now() }));
+    await assertFails(db('a').doc('users/b').set({ name: 'Bob', createdAt: now() }));
+    await assertFails(db('b').doc('users/a').get());
+  });
+});
+
+describe('forming a group', () => {
+  it('creates a group with an invite code', async () => {
+    await assertSucceeds(createGroup());
+    await assertSucceeds(db('z').doc('inviteCodes/ABC234').get());
+    await assertFails(db('z').collection('inviteCodes').get());
+  });
+
+  it('outsiders cannot read the group; members can', async () => {
+    await createGroup();
+    await assertFails(db('z').doc(`groups/${G}`).get());
+    await join('b');
+    await assertSucceeds(db('b').doc(`groups/${G}`).get());
+  });
+
+  it('you can only add yourself, and max 4 people', async () => {
+    await createGroup();
+    await assertFails(db('b').doc(`groups/${G}`).update({ members: FV.arrayUnion('c') }));
+    await join('b'); await join('c'); await join('d');
+    await assertFails(join('e'));
+  });
+
+  it('only the owner edits rules, and editing wipes signatures', async () => {
+    await createGroup(); await join('b'); await sign('b');
+    await assertFails(db('b').doc(`groups/${G}`).update({ rules: { ...rules, penaltyAmount: 1 } }));
+    await assertFails(db('a').doc(`groups/${G}`).update({ rules: { ...rules, penaltyAmount: 1 } })); // signatures kept
+    await assertSucceeds(db('a').doc(`groups/${G}`).update({ rules: { ...rules, penaltyAmount: 1 }, signatures: {} }));
+  });
+
+  it('you can only sign for yourself', async () => {
+    await createGroup(); await join('b');
+    await assertFails(db('b').doc(`groups/${G}`).update({ 'signatures.a': true }));
+    await assertSucceeds(sign('b'));
+  });
+
+  it('start needs everyone signed and a correct circle', async () => {
+    await createGroup(); await join('b'); await join('c');
+    await sign('a'); await sign('b');
+    const start = (v: object) => db('a').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: v });
+    await assertFails(start({ a: 'c', b: 'a', c: 'b' })); // c has not signed
+    await sign('c');
+    await assertFails(start({ a: 'b', b: 'c', c: 'a' })); // wrong direction
+    await assertFails(db('b').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: { a: 'c', b: 'a', c: 'b' } }));
+    await assertSucceeds(start({ a: 'c', b: 'a', c: 'b' }));
+    // locked now
+    await assertFails(db('a').doc(`groups/${G}`).update({ rules: { ...rules, penaltyAmount: 1 }, signatures: {} }));
+    await assertFails(join('d'));
+  });
+
+  it('cannot start with only 2 people', async () => {
+    await createGroup(); await join('b'); await sign('a'); await sign('b');
+    await assertFails(db('a').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: { a: 'b', b: 'a' } }));
+  });
+});
+
+describe('to-dos, photos and verification', () => {
+  beforeEach(activeGroup);
+  const todo = (uid: string) => db(uid).doc(`groups/${G}/todos/t1`);
+  const photoRef = (uid: string, id = 'p1') => db(uid).doc(`groups/${G}/todos/t1/photos/${id}`);
+
+  it('a to-do must name your real verifier', async () => {
+    await assertFails(todo('b').set(todoData('b', 'c')));
+    await assertFails(todo('b').set(todoData('a', 'd'))); // not your own
+    await assertFails(todo('b').set({ ...todoData('b', 'a'), status: 'approved' }));
+    await assertSucceeds(todo('b').set(todoData('b', 'a')));
+    await assertFails(db('z').doc(`groups/${G}/todos/t1`).get());
+  });
+
+  it('daily deadline cannot be far away', async () => {
+    await assertFails(todo('b').set({ ...todoData('b', 'a'), deadline: inHours(80) }));
+    await assertSucceeds(todo('b').set({ ...todoData('b', 'a'), kind: 'long', deadline: inHours(80) }));
+  });
+
+  it('photos: owner only, size limit, then submit', async () => {
+    await todo('b').set(todoData('b', 'a'));
+    await assertFails(photoRef('a').set(photo('a')));
+    await assertFails(photoRef('b').set(photo('b', 1, 700_001)));
+    await assertFails(photoRef('b').set(photo('b', 2))); // round 2 not open
+    await assertSucceeds(photoRef('b').set(photo('b')));
+    await assertSucceeds(photoRef('b', 'p2').set(photo('b')));
+    await assertSucceeds(photoRef('a', 'p2').get()); // group can see
+    await assertFails(todo('b').update({ status: 'submitted', submittedAt: now(), photoCount: 0 }));
+    await assertSucceeds(todo('b').update({ status: 'submitted', submittedAt: now(), photoCount: 2 }));
+    await assertFails(photoRef('b', 'p3').set(photo('b'))); // locked after submit
+    await assertFails(photoRef('b').delete());
+  });
+
+  it('only the previous person can approve or reject', async () => {
+    await todo('b').set(todoData('b', 'a'));
+    await photoRef('b').set(photo('b'));
+    await todo('b').update({ status: 'submitted', submittedAt: now(), photoCount: 1 });
+    await assertFails(todo('c').update({ status: 'approved', decidedAt: now() }));
+    await assertFails(todo('b').update({ status: 'approved', decidedAt: now() }));
+    await assertSucceeds(todo('a').update({ status: 'rejected', decidedAt: now(), reason: 'Blurry' }));
+  });
+
+  it('one resubmit after a rejection, then a second rejection is final', async () => {
+    await todo('b').set(todoData('b', 'a'));
+    await photoRef('b').set(photo('b'));
+    await todo('b').update({ status: 'submitted', submittedAt: now(), photoCount: 1 });
+    await todo('a').update({ status: 'rejected', decidedAt: now(), reason: '' });
+
+    await assertFails(photoRef('b', 'r1').set(photo('b', 1)));
+    await assertSucceeds(photoRef('b', 'r1').set(photo('b', 2)));
+    await assertSucceeds(todo('b').update({ status: 'submitted', submittedAt: now(), photoCount: 1, round: 2 }));
+    await todo('a').update({ status: 'rejected', decidedAt: now() });
+    await assertFails(photoRef('b', 'r2').set(photo('b', 2)));
+    await assertFails(todo('b').update({ status: 'submitted', submittedAt: now(), photoCount: 1, round: 2 }));
+  });
+
+  it('delete is allowed only for a fresh, planned to-do', async () => {
+    await todo('b').set(todoData('b', 'a'));
+    await assertFails(todo('c').delete());
+    await assertSucceeds(todo('b').delete());
+  });
+
+  it('ledger: the debtor cannot mark their own debt paid', async () => {
+    await todo('b').set(todoData('b', 'a'));
+    const s = (uid: string, debtor: string) =>
+      db(uid).doc(`groups/${G}/settlements/t1`).set({ debtorId: debtor, confirmedBy: uid, at: now() });
+    await assertFails(s('b', 'b'));
+    await assertFails(s('c', 'a')); // wrong debtor
+    await assertSucceeds(s('c', 'b'));
+  });
+
+  it('reports can be written but not read', async () => {
+    const r = { groupId: G, todoId: 't1', photoId: 'p1', photoOwnerId: 'b', reporterId: 'a', reason: 'not ok', createdAt: now() };
+    await assertSucceeds(db('a').collection('reports').add(r));
+    await assertFails(db('z').collection('reports').add({ ...r, reporterId: 'z' }));
+    await assertFails(db('a').collection('reports').get());
+  });
+
+  it('leaving closes the circle; then your old to-dos can be deleted', async () => {
+    await todo('b').set(todoData('b', 'a'));
+    await assertFails(db('b').doc(`groups/${G}`).update({
+      members: ['a', 'c', 'd'], [`memberNames.b`]: FV.delete(), 'signatures.b': FV.delete(),
+      verifierOf: { a: 'd', c: 'b', d: 'c' }, // wrong: c must now be checked by a
+    }));
+    await assertSucceeds(db('b').doc(`groups/${G}`).update({
+      members: ['a', 'c', 'd'], [`memberNames.b`]: FV.delete(), 'signatures.b': FV.delete(),
+      verifierOf: { a: 'd', c: 'a', d: 'c' },
+    }));
+    await assertFails(db('b').doc(`groups/${G}`).get());
+    await assertSucceeds(todo('b').delete());
+  });
+});

@@ -1,0 +1,264 @@
+rules_version = '2';
+
+// Security rules for "Due".
+// The same timing rules as src/logic/rules.ts are enforced here with the server clock:
+//  - proof only before the deadline (or within 6h after a first rejection)
+//  - verifier can decide only within 24h of a submit (after that it counts as auto-approved)
+//  - only the previous person in the circle can verify you
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function groupPath(gid) { return /databases/$(database)/documents/groups/$(gid); }
+    function group(gid) { return get(groupPath(gid)).data; }
+    function isMember(gid) { return signedIn() && me() in group(gid).members; }
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function isStr(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+
+    // ---------- users ----------
+    match /users/{userId} {
+      allow read: if signedIn() && me() == userId;
+      allow create, update: if signedIn() && me() == userId
+        && request.resource.data.keys().hasOnly(['name', 'email', 'groupId', 'createdAt'])
+        && isStr(request.resource.data.name, 1, 40)
+        && (!('groupId' in request.resource.data) || request.resource.data.groupId == null
+            || request.resource.data.groupId is string);
+      allow delete: if signedIn() && me() == userId;
+    }
+
+    // ---------- invite codes: code -> groupId ----------
+    match /inviteCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['groupId', 'createdBy'])
+        && request.resource.data.createdBy == me()
+        && getAfter(groupPath(request.resource.data.groupId)).data.ownerId == me()
+        && getAfter(groupPath(request.resource.data.groupId)).data.inviteCode == code;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.createdBy == me();
+    }
+
+    // ---------- groups ----------
+    function validRules(r) {
+      return r.keys().hasOnly(['penaltyAmount', 'penaltyUnit', 'penaltyText', 'planByHour'])
+        && r.penaltyAmount is number && r.penaltyAmount >= 0 && r.penaltyAmount <= 100000000
+        && isStr(r.penaltyUnit, 0, 20)
+        && isStr(r.penaltyText, 0, 300)
+        && r.planByHour is int && r.planByHour >= 5 && r.planByHour <= 14;
+    }
+
+    // verifierOf[m[i]] must be m[i-1], and the first one is checked by the last one.
+    function circleOk(m, v) {
+      let n = m.size();
+      return v.size() == n && v.keys().hasAll(m)
+        && (n < 1 || v[m[0]] == m[n - 1])
+        && (n < 2 || v[m[1]] == m[0])
+        && (n < 3 || v[m[2]] == m[1])
+        && (n < 4 || v[m[3]] == m[2]);
+    }
+
+    match /groups/{gid} {
+      allow read: if signedIn() && me() in resource.data.members;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+             ['name', 'ownerId', 'inviteCode', 'members', 'memberNames', 'status', 'rules', 'signatures', 'createdAt'])
+        && request.resource.data.ownerId == me()
+        && request.resource.data.members == [me()]
+        && request.resource.data.memberNames.keys().hasOnly([me()])
+        && isStr(request.resource.data.memberNames[me()], 1, 40)
+        && request.resource.data.status == 'forming'
+        && request.resource.data.signatures == {}
+        && isStr(request.resource.data.name, 1, 40)
+        && isStr(request.resource.data.inviteCode, 6, 6)
+        && request.resource.data.createdAt == request.time
+        && validRules(request.resource.data.rules);
+
+      // 1) Owner edits name/rules while forming. Any change wipes all signatures.
+      allow update: if signedIn()
+        && resource.data.status == 'forming'
+        && me() == resource.data.ownerId
+        && changedOnly(['name', 'rules', 'signatures'])
+        && request.resource.data.signatures == {}
+        && isStr(request.resource.data.name, 1, 40)
+        && validRules(request.resource.data.rules);
+
+      // 2) A member signs the rules (only their own signature, only "true").
+      allow update: if signedIn()
+        && resource.data.status == 'forming'
+        && me() in resource.data.members
+        && changedOnly(['signatures'])
+        && request.resource.data.signatures.diff(resource.data.signatures).affectedKeys().hasOnly([me()])
+        && request.resource.data.signatures[me()] == true;
+
+      // 3) Join with the invite code: add only yourself, at the end, max 4.
+      allow update: if signedIn()
+        && resource.data.status == 'forming'
+        && !(me() in resource.data.members)
+        && resource.data.members.size() < 4
+        && request.resource.data.members == resource.data.members.concat([me()])
+        && changedOnly(['members', 'memberNames'])
+        && request.resource.data.memberNames.diff(resource.data.memberNames).affectedKeys().hasOnly([me()])
+        && isStr(request.resource.data.memberNames[me()], 1, 40);
+
+      // 4) Owner starts the group: 3-4 members, everyone signed, rules locked from now on.
+      allow update: if signedIn()
+        && resource.data.status == 'forming'
+        && me() == resource.data.ownerId
+        && resource.data.members.size() >= 3 && resource.data.members.size() <= 4
+        && resource.data.signatures.keys().hasAll(resource.data.members)
+        && changedOnly(['status', 'startedAt', 'verifierOf'])
+        && request.resource.data.status == 'active'
+        && request.resource.data.startedAt == request.time
+        && circleOk(resource.data.members, request.resource.data.verifierOf);
+
+      // 5) Leave (used by "delete my account"). The circle closes up without you.
+      allow update: if signedIn()
+        && me() in resource.data.members
+        && resource.data.members.size() > 1
+        && changedOnly(['members', 'memberNames', 'signatures', 'verifierOf', 'ownerId'])
+        && request.resource.data.members == resource.data.members.removeAll([me()])
+        && !(me() in request.resource.data.memberNames)
+        && !(me() in request.resource.data.signatures)
+        && request.resource.data.ownerId ==
+             (resource.data.ownerId == me() ? request.resource.data.members[0] : resource.data.ownerId)
+        && (resource.data.status == 'forming'
+            || circleOk(request.resource.data.members, request.resource.data.verifierOf));
+
+      // Delete: owner while forming, or the last member.
+      allow delete: if signedIn()
+        && ((resource.data.status == 'forming' && me() == resource.data.ownerId)
+            || resource.data.members == [me()]);
+
+      // ---------- to-dos ----------
+      function todoPath(tid) { return /databases/$(database)/documents/groups/$(gid)/todos/$(tid); }
+
+      match /todos/{tid} {
+        allow read: if isMember(gid);
+
+        allow create: if isMember(gid)
+          && group(gid).status == 'active'
+          && request.resource.data.keys().hasOnly(
+               ['ownerId', 'verifierId', 'title', 'kind', 'day', 'deadline', 'status', 'round', 'photoCount', 'createdAt'])
+          && request.resource.data.ownerId == me()
+          && request.resource.data.verifierId == group(gid).verifierOf[me()]
+          && isStr(request.resource.data.title, 1, 120)
+          && request.resource.data.kind in ['daily', 'long']
+          && isStr(request.resource.data.day, 10, 10)
+          && request.resource.data.deadline is timestamp
+          && request.resource.data.deadline > request.time
+          && (request.resource.data.kind == 'long'
+                ? request.resource.data.deadline < request.time + duration.value(367, 'd')
+                : request.resource.data.deadline < request.time + duration.value(50, 'h'))
+          && request.resource.data.status == 'planned'
+          && request.resource.data.round == 1
+          && request.resource.data.photoCount == 0
+          && request.resource.data.createdAt == request.time;
+
+        // Owner submits proof before the deadline.
+        allow update: if isMember(gid)
+          && resource.data.ownerId == me()
+          && resource.data.status == 'planned'
+          && request.time < resource.data.deadline
+          && changedOnly(['status', 'submittedAt', 'photoCount'])
+          && request.resource.data.status == 'submitted'
+          && request.resource.data.submittedAt == request.time
+          && request.resource.data.photoCount is int
+          && request.resource.data.photoCount >= 1;
+
+        // Owner resubmits ONCE, within 6h of the first rejection.
+        allow update: if isMember(gid)
+          && resource.data.ownerId == me()
+          && resource.data.status == 'rejected'
+          && resource.data.round == 1
+          && request.time < resource.data.decidedAt + duration.value(6, 'h')
+          && changedOnly(['status', 'submittedAt', 'photoCount', 'round'])
+          && request.resource.data.status == 'submitted'
+          && request.resource.data.round == 2
+          && request.resource.data.submittedAt == request.time
+          && request.resource.data.photoCount is int
+          && request.resource.data.photoCount >= 1;
+
+        // Verifier approves or rejects within 24h of the submit.
+        allow update: if isMember(gid)
+          && resource.data.verifierId == me()
+          && resource.data.status == 'submitted'
+          && request.time < resource.data.submittedAt + duration.value(24, 'h')
+          && changedOnly(['status', 'decidedAt', 'reason'])
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.decidedAt == request.time
+          && (!('reason' in request.resource.data) || isStr(request.resource.data.reason, 0, 300));
+
+        // Delete: typo fix (10 min after creating, still planned), or after you left the group.
+        allow delete: if signedIn()
+          && resource.data.ownerId == me()
+          && ((isMember(gid)
+                && resource.data.status == 'planned'
+                && request.time < resource.data.createdAt + duration.value(10, 'm'))
+              || !exists(groupPath(gid))
+              || !(me() in group(gid).members));
+
+        // ---------- photos (each photo is its own document) ----------
+        match /photos/{pid} {
+          function todo() { return get(todoPath(tid)).data; }
+          function canAddNow(t, round) {
+            return (round == 1 && t.status == 'planned' && request.time < t.deadline)
+              || (round == 2 && t.status == 'rejected' && t.round == 1
+                  && request.time < t.decidedAt + duration.value(6, 'h'));
+          }
+
+          allow read: if isMember(gid);
+
+          allow create: if isMember(gid)
+            && request.resource.data.keys().hasOnly(['data', 'ownerId', 'round', 'createdAt'])
+            && request.resource.data.ownerId == me()
+            && todo().ownerId == me()
+            && request.resource.data.data is string
+            && request.resource.data.data.size() > 100
+            && request.resource.data.data.size() <= 700000
+            && request.resource.data.data.matches('^data:image/(jpeg|png|webp);base64,.*')
+            && request.resource.data.round in [1, 2]
+            && request.resource.data.createdAt == request.time
+            && canAddNow(todo(), request.resource.data.round);
+
+          allow update: if false;
+
+          // Remove a photo before sending it, or clean up after leaving the group.
+          allow delete: if signedIn()
+            && resource.data.ownerId == me()
+            && ((isMember(gid) && canAddNow(todo(), resource.data.round))
+                || !exists(groupPath(gid))
+                || !(me() in group(gid).members));
+        }
+      }
+
+      // ---------- ledger: "paid" marks, keyed by the failed to-do's id ----------
+      match /settlements/{tid} {
+        allow read: if isMember(gid);
+        allow create: if isMember(gid)
+          && request.resource.data.keys().hasOnly(['debtorId', 'confirmedBy', 'at'])
+          && request.resource.data.confirmedBy == me()
+          && request.resource.data.debtorId != me()
+          && get(todoPath(tid)).data.ownerId == request.resource.data.debtorId
+          && request.resource.data.at == request.time;
+        allow delete: if isMember(gid) && resource.data.confirmedBy == me();
+        allow update: if false;
+      }
+    }
+
+    // ---------- reports of inappropriate photos (read them in the Firebase console) ----------
+    match /reports/{rid} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['groupId', 'todoId', 'photoId', 'photoOwnerId', 'reporterId', 'reason', 'createdAt'])
+        && request.resource.data.reporterId == me()
+        && isMember(request.resource.data.groupId)
+        && isStr(request.resource.data.reason, 0, 500)
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+  }
+}
