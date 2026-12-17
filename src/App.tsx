@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { User } from 'firebase/auth';
-import { ensureUserDoc } from './data';
 import { useAuthUser, useGroup, useNow, useSettled, useTodos, useUserDoc } from './hooks';
 import { outcome } from './logic/rules';
 import { AuthScreen } from './screens/AuthScreen';
 import { GroupSetup } from './screens/GroupSetup';
 import { Lobby } from './screens/Lobby';
 import { VerifyEmail } from './screens/VerifyEmail';
+import { Welcome } from './screens/Welcome';
 import { CheckTab, HomeTab, LedgerTab, MeTab, MineTab } from './screens/Tabs';
 import { TodoSheet } from './components/TodoSheet';
 import { Icon } from './ui';
@@ -41,11 +41,10 @@ function SignedIn({ user }: { user: User }) {
   const [tab, setTab] = useState<Tab>('home');
   const [openId, setOpenId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (userDoc === null) ensureUserDoc(user).catch(console.error);
-  }, [userDoc, user]);
-
-  if (userDoc === undefined || userDoc === null || group === undefined) return <Splash />;
+  if (userDoc === undefined) return <Splash />;
+  if (userDoc === null) return <Welcome user={user} />;
+  if (!userDoc.termsVersion) return <Welcome user={user} existingName={userDoc.name} />;
+  if (group === undefined) return <Splash />;
   const myName = userDoc.name;
   if (!group) return <GroupSetup user={user} myName={myName} />;
   if (group.status === 'forming') return <Lobby g={group} me={user.uid} user={user} />;

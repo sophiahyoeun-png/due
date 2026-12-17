@@ -79,11 +79,11 @@ describe('forming a group', () => {
     await assertSucceeds(db('b').doc(`groups/${G}`).get());
   });
 
-  it('you can only add yourself, and max 10 people', async () => {
+  it('you can only add yourself, and max 30 people', async () => {
     await createGroup();
     await assertFails(db('b').doc(`groups/${G}`).update({ members: FV.arrayUnion('c') }));
-    for (const u of 'bcdefghij') await join(u);
-    await assertFails(join('k'));
+    for (let i = 1; i < 30; i++) await join('u' + i);
+    await assertFails(join('u30'));
   });
 
   it('only the owner edits rules, and editing wipes signatures', async () => {
@@ -118,6 +118,17 @@ describe('forming a group', () => {
     await assertFails(db('a').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: { a: 'a' } }));
     await join('b'); await sign('a'); await sign('b');
     await assertSucceeds(db('a').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: { a: 'b', b: 'a' } }));
+  });
+
+  it('a full circle of 30 can start, and a broken one cannot', async () => {
+    await createGroup();
+    const m = ['a', ...Array.from({ length: 29 }, (_, i) => 'u' + (i + 1))];
+    for (const u of m.slice(1)) await join(u);
+    for (const u of m) await sign(u);
+    const circle = Object.fromEntries(m.map((u, i) => [u, m[(i - 1 + m.length) % m.length]]));
+    const broken = { ...circle, u20: 'u5' };
+    await assertFails(db('a').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: broken }));
+    await assertSucceeds(db('a').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: circle }));
   });
 });
 

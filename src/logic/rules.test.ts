@@ -40,13 +40,15 @@ describe('circle of verification', () => {
 });
 
 describe('starting a group', () => {
-  it('needs 2-10 members who all signed', () => {
+  it('needs 2-30 members who all signed', () => {
     expect(canStartGroup(['a'], { a: true })).toBe(false);
     expect(canStartGroup(['a', 'b'], { a: true })).toBe(false);
     expect(canStartGroup(['a', 'b'], { a: true, b: true })).toBe(true);
     expect(canStartGroup(['a', 'b', 'c'], { a: true, b: true, c: true })).toBe(true);
-    const eleven = 'abcdefghijk'.split('');
-    expect(canStartGroup(eleven, Object.fromEntries(eleven.map((m) => [m, true])))).toBe(false);
+    const many = (n: number) => Array.from({ length: n }, (_, i) => 'u' + i);
+    const all = (m: string[]) => Object.fromEntries(m.map((x) => [x, true]));
+    expect(canStartGroup(many(30), all(many(30)))).toBe(true);
+    expect(canStartGroup(many(31), all(many(31)))).toBe(false);
   });
 });
 

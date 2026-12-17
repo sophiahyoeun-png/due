@@ -4,7 +4,8 @@ import {
   serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import {
-  createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential,
+  createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential,
+  reauthenticateWithPopup, signInWithPopup, signInWithRedirect,
   sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile, User,
 } from 'firebase/auth';
 import { auth, db } from './firebase';
@@ -44,6 +45,7 @@ export interface UserDoc {
   name: string;
   email: string;
   groupId: string | null;
+  termsVersion?: string;
 }
 
 export const DEFAULT_RULES: GroupRules = {
@@ -121,17 +123,35 @@ export async function resetPassword(email: string) {
   await sendPasswordResetEmail(auth, email);
 }
 
-export async function ensureUserDoc(user: User) {
+/** Google sign-in. Google has already confirmed the email. Falls back to a full-page redirect if popups are blocked. */
+export async function signInWithGoogle() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? '';
+    if (code.includes('popup-blocked') || code.includes('operation-not-supported')) await signInWithRedirect(auth, provider);
+    else throw e;
+  }
+}
+
+export const usesPassword = (user: User) => user.providerData.some((p) => p.providerId === 'password');
+
+/** First visit after Google sign-in (or an older account): save the profile together with the terms agreement. */
+export async function acceptTerms(user: User, name: string, existing: boolean) {
   const ref = doc(db, 'users', user.uid);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) {
+  const clean = name.trim();
+  if (!clean || clean.length > 40) throw new Error('Type your name (40 characters max).');
+  if (existing) {
+    await updateDoc(ref, { name: clean, termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp() });
+  } else {
     await setDoc(ref, {
-      name: user.displayName || user.email?.split('@')[0] || 'Me',
-      email: user.email ?? '',
-      groupId: null,
-      createdAt: serverTimestamp(),
+      name: clean, email: (user.email ?? '').toLowerCase(), groupId: null, createdAt: serverTimestamp(),
+      termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp(),
     });
   }
+  if (!user.displayName) await updateProfile(user, { displayName: clean }).catch(() => {});
 }
 
 // ---------- group ----------
@@ -174,7 +194,7 @@ export async function joinGroup(user: User, myName: string, rawCode: string) {
       [`memberNames.${user.uid}`]: myName,
     });
   } catch {
-    throw new Error('Could not join. The group may be full (10 people) or already started.');
+    throw new Error('Could not join. The group may be full (30 people) or already started.');
   }
   await updateDoc(doc(db, 'users', user.uid), { groupId });
 }
@@ -309,7 +329,8 @@ export async function leaveGroup(uid: string, groupId: string) {
 
 /** Delete account: check password, leave the group, delete my profile, then the login itself. */
 export async function deleteAccount(user: User, password: string, groupId: string | null) {
-  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email!, password));
+  if (usesPassword(user)) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email!, password));
+  else await reauthenticateWithPopup(user, new GoogleAuthProvider());
   if (groupId) await leaveGroup(user.uid, groupId);
   await deleteDoc(doc(db, 'users', user.uid));
   await deleteUser(user);

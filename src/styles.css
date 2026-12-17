@@ -339,3 +339,9 @@ label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color:
 .photo-notice { animation: none; margin: 4px 0 12px; }
 .photo-notice ul { margin: 0 0 12px; padding-left: 20px; }
 .photo-notice li { margin-bottom: 4px; }
+
+/* Google sign-in */
+.btn.google { display: flex; align-items: center; justify-content: center; gap: 10px; background: light-dark(#fff, rgba(255, 255, 255, 0.12)); border: 1px solid var(--line); font-weight: 500; padding: 13px 20px; }
+.or-line { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 16px 0 12px; }
+.or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-card .or-line span { margin: 0; }

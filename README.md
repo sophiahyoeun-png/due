@@ -11,7 +11,10 @@ Built with React + TypeScript + Vite, Firebase Auth and Firestore (free Spark pl
 
 Open https://console.firebase.google.com and pick the project **due-app-f82f6**.
 
-1. **Turn on email login**
+1. **Turn on login**
+   *Authentication* → *Sign-in method* → *Google* → turn on → pick your support email → *Save* (for the Continue with Google button).
+
+   **Email login:**
    Left menu → *Build* → *Authentication* → *Get started* → *Sign-in method* → *Email/Password* → turn on the first switch → *Save*.
 
 2. **Create the database**

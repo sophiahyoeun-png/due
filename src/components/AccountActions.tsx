@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { signOut, User } from 'firebase/auth';
 import { auth } from '../firebase';
-import { deleteAccount } from '../data';
+import { deleteAccount, usesPassword } from '../data';
 import { errText } from '../ui';
 
 /** Log out + "Delete my account" (with password check). Shown on every signed-in screen. */
@@ -35,11 +35,15 @@ export function AccountActions({ user, groupId }: { user: User; groupId: string 
             This removes your login, your profile, your to-dos and your photos, and takes you out of the group.
             It cannot be undone.
           </p>
-          <input type="password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+          {usesPassword(user) ? (
+            <input type="password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+          ) : (
+            <p className="muted small">Google will ask you to confirm it's you.</p>
+          )}
           {error && <p className="error">{error}</p>}
           <div className="two">
             <button className="btn" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
-            <button className="btn danger" onClick={confirm} disabled={busy || password.length < 6}>
+            <button className="btn danger" onClick={confirm} disabled={busy || (usesPassword(user) && password.length < 6)}>
               {busy ? 'Deleting…' : 'Delete forever'}
             </button>
           </div>

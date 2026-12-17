@@ -67,7 +67,27 @@ service cloud.firestore {
         && (n < 7 || v[m[6]] == m[5])
         && (n < 8 || v[m[7]] == m[6])
         && (n < 9 || v[m[8]] == m[7])
-        && (n < 10 || v[m[9]] == m[8]);
+        && (n < 10 || v[m[9]] == m[8])
+        && (n < 11 || v[m[10]] == m[9])
+        && (n < 12 || v[m[11]] == m[10])
+        && (n < 13 || v[m[12]] == m[11])
+        && (n < 14 || v[m[13]] == m[12])
+        && (n < 15 || v[m[14]] == m[13])
+        && (n < 16 || v[m[15]] == m[14])
+        && (n < 17 || v[m[16]] == m[15])
+        && (n < 18 || v[m[17]] == m[16])
+        && (n < 19 || v[m[18]] == m[17])
+        && (n < 20 || v[m[19]] == m[18])
+        && (n < 21 || v[m[20]] == m[19])
+        && (n < 22 || v[m[21]] == m[20])
+        && (n < 23 || v[m[22]] == m[21])
+        && (n < 24 || v[m[23]] == m[22])
+        && (n < 25 || v[m[24]] == m[23])
+        && (n < 26 || v[m[25]] == m[24])
+        && (n < 27 || v[m[26]] == m[25])
+        && (n < 28 || v[m[27]] == m[26])
+        && (n < 29 || v[m[28]] == m[27])
+        && (n < 30 || v[m[29]] == m[28]);
     }
 
     match /groups/{gid} {
@@ -108,17 +128,17 @@ service cloud.firestore {
       allow update: if verified()
         && resource.data.status == 'forming'
         && !(me() in resource.data.members)
-        && resource.data.members.size() < 10
+        && resource.data.members.size() < 30
         && request.resource.data.members == resource.data.members.concat([me()])
         && changedOnly(['members', 'memberNames'])
         && request.resource.data.memberNames.diff(resource.data.memberNames).affectedKeys().hasOnly([me()])
         && isStr(request.resource.data.memberNames[me()], 1, 40);
 
-      // 4) Owner starts the group: 2-10 members, everyone signed, rules locked from now on.
+      // 4) Owner starts the group: 2-30 members, everyone signed, rules locked from now on.
       allow update: if verified()
         && resource.data.status == 'forming'
         && me() == resource.data.ownerId
-        && resource.data.members.size() >= 2 && resource.data.members.size() <= 10
+        && resource.data.members.size() >= 2 && resource.data.members.size() <= 30
         && resource.data.signatures.keys().hasAll(resource.data.members)
         && changedOnly(['status', 'startedAt', 'verifierOf'])
         && request.resource.data.status == 'active'
