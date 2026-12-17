@@ -129,6 +129,9 @@ export function errText(e: unknown): string {
   if (code.includes('invalid-email')) return 'That email does not look right.';
   if (code.includes('too-many-requests')) return 'Too many tries. Wait a minute and try again.';
   if (code.includes('permission-denied')) return 'Not allowed right now (maybe the time window closed).';
+  if (code.includes('operation-not-allowed')) return 'Google sign-in is not turned on yet. Use email for now.';
+  if (code.includes('unauthorized-domain')) return 'Google sign-in is not allowed on this website address yet. Use email for now.';
+  if (code.includes('account-exists-with-different-credential')) return 'This email already has an account. Log in with email and password.';
   if (code.includes('network')) return 'No internet connection.';
   return e instanceof Error ? e.message : 'Something went wrong.';
 }

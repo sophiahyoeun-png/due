@@ -5,6 +5,7 @@ import { AccountActions } from '../components/AccountActions';
 import { canStartGroup, MAX_MEMBERS, MIN_MEMBERS } from '../logic/rules';
 import { Avatar, errText, nameOf, RulesList } from '../ui';
 import { inviteLink } from '../invite';
+import { RulesWalkthrough } from '../components/RulesWalkthrough';
 
 export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
   const isOwner = g.ownerId === me;
@@ -75,12 +76,9 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
         </ul>
       </div>
 
-      <div className="card">
-        <div className="row-between">
-          <h3>Rules</h3>
-          {isOwner && !editing && <button className="link" onClick={() => setEditing(true)}>Edit</button>}
-        </div>
-        {!editing && <RulesList g={g} />}
+      {editing ? (
+        <div className="card">
+          <h3>Edit rules</h3>
         {editing && (
           <div className="stack">
             <label>Group name<input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
@@ -112,15 +110,27 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
             </div>
           </div>
         )}
-      </div>
-
-      {!editing && !g.signatures[me] && (
-        <button className="btn primary block" disabled={busy} onClick={() => run(() => signRules(g.id, me))}>
-          I agree — sign the rules
-        </button>
-      )}
-      {!editing && g.signatures[me] && (
-        <p className="muted center">You signed. {signedCount} of {g.members.length} signed.</p>
+        </div>
+      ) : !g.signatures[me] ? (
+        <>
+          <div className="row-between wt-head">
+            <h3>Read the rules, then sign</h3>
+            {isOwner && <button className="link" onClick={() => setEditing(true)}>Edit</button>}
+          </div>
+          <RulesWalkthrough g={g} me={me} busy={busy} onSign={() => run(() => signRules(g.id, me))} />
+        </>
+      ) : (
+        <div className="card">
+          <div className="row-between">
+            <h3>✓ You signed</h3>
+            {isOwner && <button className="link" onClick={() => setEditing(true)}>Edit</button>}
+          </div>
+          <p className="muted small">{signedCount} of {g.members.length} signed.</p>
+          <details className="rules-details">
+            <summary>See the rules</summary>
+            <RulesList g={g} />
+          </details>
+        </div>
       )}
 
       {isOwner && !editing && (

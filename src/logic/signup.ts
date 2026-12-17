@@ -40,3 +40,55 @@ export function signupProblem(name: string, email: string, password: string, agr
   return nameProblem(name) ?? emailProblem(email) ?? passwordProblem(password, email)
     ?? (agreed ? null : 'Please agree to the Terms and Privacy Policy.');
 }
+
+// Common email providers, used to catch typos like "gmial.com".
+const COMMON = [
+  'gmail.com', 'naver.com', 'daum.net', 'hanmail.net', 'kakao.com', 'nate.com', 'outlook.com', 'hotmail.com',
+  'live.com', 'yahoo.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com',
+];
+
+function distance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/** "jo@gmial.com" → "jo@gmail.com". Null when it looks fine or is not close to a common provider. */
+export function emailSuggestion(raw: string): string | null {
+  const email = raw.trim().toLowerCase();
+  const at = email.lastIndexOf('@');
+  if (at < 1) return null;
+  const domain = email.slice(at + 1);
+  if (!domain.includes('.') || COMMON.includes(domain)) return null;
+  let best: string | null = null;
+  let bestD = 3;
+  for (const c of COMMON) {
+    const dd = distance(domain, c);
+    if (dd < bestD) { best = c; bestD = dd; }
+  }
+  return best && bestD <= 2 ? email.slice(0, at + 1) + best : null;
+}
+
+/** Answer from a DNS-over-HTTPS JSON lookup (Status 0 = found, 3 = no such domain). */
+export type DnsAnswer = { Status: number; Answer?: { type: number; data: string }[] };
+
+/**
+ * Can this domain receive email? 'no' only when DNS says so for sure:
+ * the domain does not exist, it says "no mail here" (null MX), or it has neither mail (MX) nor address (A) records.
+ */
+export function mailVerdict(mx: DnsAnswer, a?: DnsAnswer): 'yes' | 'no' | 'unknown' {
+  if (mx.Status === 3) return 'no';
+  if (mx.Status !== 0) return 'unknown';
+  const mxs = (mx.Answer ?? []).filter((r) => r.type === 15);
+  if (mxs.length) return mxs.every((r) => /^0\s+\.?$/.test(r.data.trim())) ? 'no' : 'yes';
+  if (!a) return 'unknown';
+  if (a.Status === 3) return 'no';
+  if (a.Status !== 0) return 'unknown';
+  return (a.Answer ?? []).some((r) => r.type === 1 || r.type === 28) ? 'yes' : 'no';
+}

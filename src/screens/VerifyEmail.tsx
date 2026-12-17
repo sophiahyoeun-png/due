@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { signOut, User } from 'firebase/auth';
+import { User } from 'firebase/auth';
 import { auth } from '../firebase';
-import { sendVerifyEmail } from '../data';
+import { sendVerifyEmail, startOver } from '../data';
 import { errText } from '../ui';
 
 /** Shown until the email link is clicked. Checks again by itself every few seconds. */
@@ -62,7 +62,8 @@ export function VerifyEmail({ user, onVerified }: { user: User; onVerified: () =
         {note && <p className="small">{note}</p>}
         {error && <p className="error">{error}</p>}
       </div>
-      <button className="link center-block" onClick={() => signOut(auth)}>Wrong email? Log out and sign up again</button>
+      <p className="muted small center">Typed the wrong email? <button className="link" onClick={() => startOver()}>Start over</button></p>
+      <p className="muted small center">You can't use Due until this email is confirmed.</p>
     </div>
   );
 }

@@ -6,11 +6,11 @@ import {
 import {
   createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential,
   reauthenticateWithPopup, signInWithPopup, signInWithRedirect,
-  sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile, User,
+  sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile, User,
 } from 'firebase/auth';
 import { auth, db } from './firebase';
 import { Kind, makeInviteCode, Todo, verifierMap } from './logic/rules';
-import { signupProblem, TERMS_VERSION } from './logic/signup';
+import { DnsAnswer, mailVerdict, signupProblem, TERMS_VERSION } from './logic/signup';
 
 export interface GroupRules {
   penaltyAmount: number;
@@ -101,6 +101,9 @@ export function toPhoto(id: string, d: DocumentData): Photo {
 export async function signUp(name: string, email: string, password: string, agreed: boolean) {
   const problem = signupProblem(name, email, password, agreed);
   if (problem) throw new Error(problem);
+  if ((await canGetMail(email)) === 'no') {
+    throw new Error(`"${email.trim().split('@')[1]}" can't receive email. Check the part after @ for a typo.`);
+  }
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
   await updateProfile(cred.user, { displayName: name.trim() });
   await setDoc(doc(db, 'users', cred.user.uid), {
@@ -108,6 +111,38 @@ export async function signUp(name: string, email: string, password: string, agre
     termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp(),
   });
   await sendVerifyEmail(cred.user);
+}
+
+/** Asks public DNS whether the email's domain takes mail. If the lookup itself fails, we don't block (the email link still decides). */
+export async function canGetMail(email: string): Promise<'yes' | 'no' | 'unknown'> {
+  if (import.meta.env.VITE_USE_EMULATOR) return 'unknown'; // local testing: fake domains are fine
+  const domain = email.trim().toLowerCase().split('@')[1];
+  const ask = async (type: string): Promise<DnsAnswer> => {
+    const q = `name=${encodeURIComponent(domain)}&type=${type}`;
+    const one = (url: string) => fetch(url, { headers: { accept: 'application/dns-json' }, signal: AbortSignal.timeout(4000) })
+      .then((r) => { if (!r.ok) throw new Error('dns'); return r.json() as Promise<DnsAnswer>; });
+    return one(`https://cloudflare-dns.com/dns-query?${q}`).catch(() => one(`https://dns.google/resolve?${q}`));
+  };
+  try {
+    const mx = await ask('MX');
+    const first = mailVerdict(mx);
+    if (first !== 'unknown' || mx.Status !== 0) return first;
+    return mailVerdict(mx, await ask('A'));
+  } catch {
+    return 'unknown';
+  }
+}
+
+/** Typed the wrong email? Remove the unconfirmed account so the email is free, then go back to sign-up. */
+export async function startOver() {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await deleteDoc(doc(db, 'users', user.uid));
+    await deleteUser(user);
+  } catch {
+    await signOut(auth);
+  }
 }
 
 /** Email with a link that proves the address is real. Due stays locked until it is clicked. */

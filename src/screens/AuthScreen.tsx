@@ -3,7 +3,7 @@ import { logIn, resetPassword, signInWithGoogle, signUp } from '../data';
 import { errText } from '../ui';
 import { pendingInvite } from '../invite';
 import { LegalLinks, LegalSheet } from '../components/Legal';
-import { passwordProblem } from '../logic/signup';
+import { emailSuggestion, passwordProblem } from '../logic/signup';
 
 export function AuthScreen() {
   const invite = pendingInvite();
@@ -18,6 +18,7 @@ export function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const signup = mode === 'signup';
   const pwHint = signup && password ? passwordProblem(password, email) : null;
+  const fix = signup ? emailSuggestion(email) : null;
 
   function switchTo(m: 'login' | 'signup') {
     setMode(m); setError(''); setNote(''); setPassword('');
@@ -79,6 +80,9 @@ export function AuthScreen() {
             <input placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} autoComplete="name" />
           )}
           <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          {fix && (
+            <p className="hint">Did you mean <button type="button" className="link" onClick={() => setEmail(fix)}>{fix}</button>?</p>
+          )}
           <input
             type="password"
             placeholder={signup ? 'Password (8+ with a letter and a number)' : 'Password'}
