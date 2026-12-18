@@ -29,12 +29,23 @@ function relevantToday(todos: Todo[], uid: string, today: string, now: number) {
 
 // ---------------- Home: everyone, today ----------------
 
+function BigDate({ now }: { now: number }) {
+  const d = new Date(now);
+  return (
+    <div className="date" aria-label={d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}>
+      <span className="d">{d.getDate()}</span>
+      <span className="mo">{d.toLocaleDateString(undefined, { month: 'long' })} <span className="yr">{d.getFullYear()}</span></span>
+      <span className="wd">{d.toLocaleDateString(undefined, { weekday: 'long' })}</span>
+    </div>
+  );
+}
+
 export function HomeTab({ g, me, todos, now, open }: TabProps) {
   const today = dayKey(new Date(now));
   const order = g.members;
   return (
     <div className="page">
-      <p className="muted small date-line">{new Date(now).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+      <BigDate now={now} />
       {order.map((uid) => {
         const list = relevantToday(todos, uid, today, now);
         const done = list.filter((t) => isDone(outcome(t, now))).length;
@@ -253,7 +264,7 @@ export function LedgerTab({ g, me, todos, now, settled }: TabProps & { settled: 
         {open.length === 0 && <p className="muted small">Nothing owed.</p>}
         <div className="rows">
           {open.map((d) => (
-            <div className="row static" key={d.todoId}>
+            <div className="row static o-missed" key={d.todoId}>
               <span className="row-main">
                 <span className="row-title">{nameOf(g, d.debtorId)} · {d.title}</span>
                 <span className="row-sub"><span>{dayLabel(d.day, today)} · {d.why === 'missed' ? 'Missed' : 'Rejected'}</span></span>
@@ -272,7 +283,7 @@ export function LedgerTab({ g, me, todos, now, settled }: TabProps & { settled: 
           <h3>Paid · {paid.length}</h3>
           <div className="rows">
             {paid.map((d) => (
-              <div className="row static" key={d.todoId}>
+              <div className="row static o-waiting" key={d.todoId}>
                 <span className="row-main">
                   <span className="row-title muted">{nameOf(g, d.debtorId)} · {d.title}</span>
                   <span className="row-sub"><span>{dayLabel(d.day, today)}</span></span>

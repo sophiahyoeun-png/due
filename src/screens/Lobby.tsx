@@ -114,7 +114,7 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
       ) : !g.signatures[me] ? (
         <>
           <div className="row-between wt-head">
-            <h3>Read the rules, then sign</h3>
+            <h3>Rules</h3>
             {isOwner && <button className="link" onClick={() => setEditing(true)}>Edit</button>}
           </div>
           <RulesWalkthrough g={g} me={me} busy={busy} onSign={() => run(() => signRules(g.id, me))} />

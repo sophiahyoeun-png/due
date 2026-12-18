@@ -3,99 +3,119 @@ import { Group } from '../data';
 import { personCheckedBy, verifierFor } from '../logic/rules';
 import { nameOf, penaltyText } from '../ui';
 
-interface Step { kicker: string; big: ReactNode; title: string; body: ReactNode; example?: ReactNode }
+interface Step { title: string; say: ReactNode; example: ReactNode }
 
-/** The group rules, one at a time, ending with the signature. */
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** The group rules, one at a time, each with an example, ending with the signature. */
 export function RulesWalkthrough({ g, me, busy, onSign }: { g: Group; me: string; busy: boolean; onSign: () => void }) {
   const r = g.rules;
   const order = g.members;
-  const checker = order.length > 1 ? nameOf(g, verifierFor(order, me)) : 'a friend';
+  const checker = order.length > 1 ? nameOf(g, verifierFor(order, me)) : 'A friend';
   const checks = order.length > 1 ? nameOf(g, personCheckedBy(order, me)) : 'a friend';
+  const plan = `${pad(r.planByHour)}:00`;
+  const fine = penaltyText(r);
 
   const steps: Step[] = [
     {
-      kicker: 'Plan', big: <>{r.planByHour}:00</>, title: 'Plan your day early',
-      body: <>Add today's to-dos before <b>{r.planByHour}:00</b> in the morning. Or plan the night before, anytime.</>,
-      example: <>At 9:30 you add “Run 5 km” for today. ✓<br />At 11:00 it's too late for today, so plan it for tomorrow.</>,
+      title: `Plan by ${plan}.`,
+      say: <>Add today's to-dos before {plan}. After that, you can only add them for tomorrow.</>,
+      example: (
+        <>
+          <div className="ex"><span className="l">To do · today</span><span className="t">Read 30 pages</span><span className="r">by {plan}</span></div>
+          <div className="ex gray"><span className="l">After {plan} · tomorrow</span><span className="t">Gym: legs</span><span className="r" /></div>
+        </>
+      ),
     },
     {
-      kicker: 'Prove', big: '📷', title: 'Prove it with photos',
-      body: <>Each to-do needs at least one photo. Daily ones by <b>midnight</b>. Long-term ones by their own date.</>,
-      example: <>“Read 30 pages”: a photo of the page you stopped on.</>,
+      title: 'Send photo proof.',
+      say: <>Send photos for each to-do by midnight. Long-term to-dos: by their due date.</>,
+      example: <div className="ex-photos"><i /><i /><i /></div>,
     },
     {
-      kicker: 'Check', big: <span className="wt-circle"><b>{checker}</b><i>→</i><b>you</b><i>→</i><b>{checks}</b></span>,
-      title: 'A friend checks you',
-      body: <>Everyone is checked by the person before them in the circle. Right now <b>{checker}</b> checks you, and you check <b>{checks}</b>.</>,
-      example: <>The circle is set when the group starts, so it can still change if someone joins.</>,
+      title: 'Who checks you.',
+      say: <>{checker} checks your photos. You check {checks}'s.</>,
+      example: (
+        <div className="wt-circle">
+          <span>{checker}</span><i>→</i><span className="me">You</span><i>→</i><span>{checks}</span>
+        </div>
+      ),
     },
     {
-      kicker: 'Second chance', big: '6h', title: 'One second chance',
-      body: <>If your proof is rejected, you get <b>one</b> resubmit within <b>6 hours</b>. Rejected again, it counts as failed.</>,
-      example: <>“That looks like takeout.” You send a photo of the pan. ✓</>,
+      title: 'One resubmit.',
+      say: <>If your photos are rejected, you can resubmit once within 6 hours. A second rejection counts as a miss.</>,
+      example: (
+        <>
+          <div className="ex yellow"><span className="l">Rejected · resubmit</span><span className="t">Cook dinner at home</span><span className="r">6h left</span></div>
+          <div className="ex terra"><span className="l">Rejected twice</span><span className="t">Missed</span><span className="r">{fine}</span></div>
+        </>
+      ),
     },
     {
-      kicker: 'Silence', big: '24h', title: 'No answer means yes',
-      body: <>If your checker doesn't answer within <b>24 hours</b>, your proof is approved automatically.</>,
-      example: <>So nobody gets a penalty because a friend was busy.</>,
+      title: 'Auto-approve.',
+      say: <>If your checker doesn't respond within 24 hours, your to-do is approved.</>,
+      example: (
+        <>
+          <div className="ex gray"><span className="l">Sent · waiting</span><span className="t">Run 5 km</span><span className="r">24h</span></div>
+          <div className="ex sage"><span className="l">Approved · auto</span><span className="t">Run 5 km</span><span className="r">✓</span></div>
+        </>
+      ),
     },
     {
-      kicker: 'Penalty', big: penaltyText(r), title: 'The penalty',
-      body: <>Each missed or failed to-do costs <b>{penaltyText(r)}</b>.{r.penaltyText ? <> {r.penaltyText}</> : null}</>,
-      example: <>Due only keeps the record. Paying happens between you, and someone else marks it paid.</>,
+      title: 'Penalty.',
+      say: <>Each missed or failed to-do costs {fine}.{r.penaltyText ? <> {r.penaltyText}</> : null}</>,
+      example: <div><div className="ex-big">{fine}</div><p className="muted small">per miss</p></div>,
     },
   ];
 
   const [i, setI] = useState(0);
+  const [dir, setDir] = useState(1);
   const last = steps.length; // the signature step
+  const go = (k: number) => { setDir(k < i ? -1 : 1); setI(k); };
   // rules changed by the owner: start over
   useEffect(() => { setI(0); }, [r.planByHour, r.penaltyAmount, r.penaltyUnit, r.penaltyText]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest('input,textarea,select')) return;
-      if (e.key === 'ArrowRight' && i < last) setI(i + 1);
-      if (e.key === 'ArrowLeft' && i > 0) setI(i - 1);
+      if (e.key === 'ArrowRight' && i < last) { setDir(1); setI(i + 1); }
+      if (e.key === 'ArrowLeft' && i > 0) { setDir(-1); setI(i - 1); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [i, last]);
 
+  const stepClass = `wt-step${dir < 0 ? ' back' : ''}`;
+
   return (
     <div className="card wt">
       <div className="wt-bar" aria-hidden="true">
         {[...steps, null].map((_, k) => (
-          <button key={k} className={k < i ? 'done' : k === i ? 'on' : ''} onClick={() => k <= i && setI(k)} tabIndex={-1} />
+          <button key={k} className={k < i ? 'done' : k === i ? 'on' : ''} onClick={() => k <= i && go(k)} tabIndex={-1} />
         ))}
       </div>
-      <p className="wt-count muted small">{i < last ? `Rule ${i + 1} of ${steps.length}` : 'Last step'}</p>
 
       {i < last ? (
-        <div className="wt-step" key={i}>
-          <p className="wt-kicker">{steps[i].kicker}</p>
-          <div className="wt-big">{steps[i].big}</div>
-          <h3 className="wt-title">{steps[i].title}</h3>
-          <p className="wt-body">{steps[i].body}</p>
-          {steps[i].example && <p className="wt-example">{steps[i].example}</p>}
+        <div className={stepClass} key={i}>
+          <div className="wt-n"><b>{pad(i + 1)}</b><span>/ {pad(steps.length)}</span></div>
+          <h2>{steps[i].title}</h2>
+          <p className="say">{steps[i].say}</p>
+          <p className="ex-lab">Example</p>
+          <div className="ex-box">{steps[i].example}</div>
           <div className="wt-nav">
-            {i > 0 ? <button className="link" onClick={() => setI(i - 1)}>Back</button> : <span />}
-            <button className="btn primary wt-next" onClick={() => setI(i + 1)}>Got it</button>
+            {i > 0 ? <button className="link" onClick={() => go(i - 1)}>‹ Back</button> : <span />}
+            <button className="btn primary wt-next" onClick={() => go(i + 1)}>Next →</button>
           </div>
         </div>
       ) : (
-        <div className="wt-step" key="sign">
-          <p className="wt-kicker">Sign</p>
-          <h3 className="wt-title">Ready to sign?</h3>
-          <ul className="wt-summary">
-            <li>Plan before <b>{r.planByHour}:00</b></li>
-            <li>Photos by <b>midnight</b></li>
-            <li><b>{checker}</b> checks you</li>
-            <li>One resubmit in <b>6h</b></li>
-            <li>No answer in <b>24h</b> = approved</li>
-            <li>Miss = <b>{penaltyText(r)}</b></li>
-          </ul>
-          <p className="muted small">Once everyone signs and the group starts, the rules are locked.</p>
-          <button className="btn primary block" disabled={busy} onClick={onSign}>I agree — sign the rules</button>
-          <button className="link center-block" onClick={() => setI(0)}>Read again</button>
+        <div className={stepClass} key="sign">
+          <h2 style={{ marginTop: 30 }}>Sign the rules</h2>
+          <ol className="wt-sum">
+            {steps.map((s) => <li key={s.title}>{s.title}</li>)}
+          </ol>
+          <div className="wt-nav">
+            <button className="link" onClick={() => go(i - 1)}>‹ Back</button>
+            <button className="btn primary" disabled={busy} onClick={onSign}>Agree and sign</button>
+          </div>
         </div>
       )}
     </div>

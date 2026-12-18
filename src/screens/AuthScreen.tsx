@@ -17,7 +17,7 @@ export function AuthScreen() {
   const [legal, setLegal] = useState<'terms' | 'privacy' | null>(null);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<false | 'email' | 'google'>(false);
   const signup = mode === 'signup';
   const pwHint = signup && password ? passwordProblem(password, email) : null;
   const fix = signup ? emailSuggestion(email) : null;
@@ -30,7 +30,7 @@ export function AuthScreen() {
     e.preventDefault();
     setError('');
     setNote('');
-    setBusy(true);
+    setBusy('email');
     try {
       if (signup) await signUp(name, username, email, password, agreed);
       else await logIn(email.trim(), password);
@@ -44,7 +44,7 @@ export function AuthScreen() {
   async function google() {
     setError('');
     setNote('');
-    setBusy(true);
+    setBusy('google');
     try {
       await signInWithGoogle();
     } catch (err) {
@@ -73,7 +73,7 @@ export function AuthScreen() {
         <h1 className="wordmark big">Due</h1>
         <p className="muted center">Plan it. Prove it. Your friends check.</p>
         {invite && <p className="invited">You're invited to a group (code <b>{invite}</b>). {signup ? 'Sign up' : 'Log in'} to join.</p>}
-        <button className="btn google block" type="button" onClick={google} disabled={busy}>
+        <button className="btn google block" type="button" onClick={google} disabled={busy === 'email'}>
           <GoogleG /> Continue with Google
         </button>
         <div className="or-line"><span>or with email</span></div>
@@ -111,8 +111,8 @@ export function AuthScreen() {
           )}
           {error && <p className="error">{error}</p>}
           {note && <p className="small">{note}</p>}
-          <button className="btn primary block" disabled={busy || (signup && (!agreed || !!pwHint))}>
-            {busy ? 'Please wait…' : signup ? 'Sign up' : 'Log in'}
+          <button className="btn primary block" disabled={busy === 'email' || (signup && (!agreed || !!pwHint))}>
+            {busy === 'email' ? 'Please wait…' : signup ? 'Sign up' : 'Log in'}
           </button>
           {signup && <p className="muted small center">We'll email you a link to confirm it's really your email.</p>}
         </form>

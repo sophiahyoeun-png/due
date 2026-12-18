@@ -78,7 +78,7 @@ export function TodoRow({ t, now, onOpen, sub }: { t: Todo; now: number; onOpen:
   const nd = nextDeadline(t, now);
   const o = outcome(t, now);
   return (
-    <button className="row" onClick={onOpen}>
+    <button className={`row o-${o}`} onClick={onOpen}>
       <span className={`dot ${isDone(o) ? 'good' : isFailed(o) ? 'bad' : ''}`} />
       <span className="row-main">
         <span className="row-title">{t.title}</span>
