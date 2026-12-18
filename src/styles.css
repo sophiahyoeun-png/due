@@ -400,10 +400,6 @@ body { font-weight: 500; }
 /* the check circle, drawn */
 .cv { margin: 0; }
 .cv svg { width: 100%; max-width: 380px; display: block; margin: 0 auto; overflow: visible; }
-.cv-dot { opacity: .85; transform-box: fill-box; transform-origin: center; transition: fill .25s, opacity .25s; }
-.cv-dot.hot { opacity: 1; animation: cv-flow 1.6s ease-in-out infinite; }
-@keyframes cv-flow { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.7); } }
-@media (prefers-reduced-motion: reduce) { .cv-dot.hot { animation: none; } }
 .cv-orb { fill: #302e2f; }
 .cv-center { animation: cv-in .25s ease-out; pointer-events: none; }
 @keyframes cv-in { from { opacity: 0; } to { opacity: 1; } }

@@ -1,4 +1,4 @@
-import { CSSProperties, PointerEvent, ReactElement, useRef, useState } from 'react';
+import { CSSProperties, PointerEvent, useRef, useState } from 'react';
 import { Group } from '../data';
 import { personCheckedBy, verifierFor } from '../logic/rules';
 import { nameOf } from '../ui';
@@ -10,17 +10,15 @@ const rand = (a: number, b: number) => {
   return x - Math.floor(x);
 };
 
-const TRAIL = ['sand', 'gray', 'terra', 'sage', 'yellow'];
 /** How far (px) an element drifts with the pointer; bigger = feels closer. */
 const depth = (d: number) => ({ '--d': d } as CSSProperties);
 
 const cut = (s: string, n: number) => ([...s].length > n ? [...s].slice(0, n - 1).join('') + '…' : s);
 
 /**
- * The check circle as a ring of dots around a solid disc. People are the big
- * dots; between two people the dots grow toward the one being checked.
+ * The check circle: one circle per person, in a ring around a solid disc.
  * Tap (or hover) a person: the disc shows who checks them and whom they check,
- * and their two trails light up and pulse in the direction of checking.
+ * and those two people light up.
  */
 export function CircleView({ g, order, me }: { g: Group; order: string[]; me: string }) {
   const n = order.length;
@@ -47,37 +45,10 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
   const myChecks = inCircle && n > 1 ? personCheckedBy(order, me) : null;
 
   const R = 112;
-  const node = n > 12 ? 10 : n > 7 ? 14 : 18;
+  const node = n > 20 ? 9 : n > 12 ? 13 : n > 7 ? 15 : 19;
   const showNames = n <= 12;
   const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
   const pt = (a: number, r = R) => [150 + r * Math.cos(a), 150 + r * Math.sin(a)];
-
-  const dots: ReactElement[] = [];
-  if (n > 1) {
-    const seg = (2 * Math.PI) / n;
-    const pad = (node + 9) / R;
-    const span = seg - 2 * pad;
-    const k = Math.max(2, Math.floor((span * R) / 10));
-    order.forEach((from, i) => {
-      const to = order[(i + 1) % n];
-      const role = to === focus ? 'in' : from === focus ? 'out' : '';
-      for (let j = 0; j < k; j++) {
-        const f = j / (k - 1);
-        const a = ang(i) + pad + span * f;
-        const r = R + (rand(i, j) - 0.5) * 7;
-        const [x, y] = pt(a, r);
-        const size = (2 + f * 4) * (0.6 + rand(j, i) * 0.75);
-        const tone = role === 'in' ? 'sage' : role === 'out' ? 'yellow' : TRAIL[Math.floor(rand(i + 3, j + 7) * TRAIL.length)];
-        dots.push(
-          <g key={`${i}-${j}`} className="cv-par" style={depth(2 + rand(i + 11, j + 5) * 8)}>
-            <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r={size.toFixed(2)}
-              className={`cv-dot${role ? ' hot' : ''}`}
-              style={{ fill: `var(--${tone})`, animationDelay: role ? `${(j / k) * 1.2}s` : undefined }} />
-          </g>,
-        );
-      }
-    });
-  }
 
   const pick = (m: string) => setPicked(m === focus && !hover ? null : m);
   const disc = n > 1 ? 74 : 60;
@@ -114,8 +85,6 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
         </g>
         </g>
 
-        {dots}
-
         {order.map((m, i) => {
           const a = ang(i);
           const [x, y] = pt(a);
@@ -124,6 +93,7 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
           const anchor = Math.abs(cos) < 0.3 ? 'middle' : cos > 0 ? 'start' : 'end';
           const role = m === focus ? 'focus' : m === checker ? 'checker' : m === checks ? 'checks' : '';
           const name = nameOf(g, m);
+          const size = node * (0.78 + rand(i, 9) * 0.5); // each person a slightly different size
           return (
             <g key={m} className="cv-par" style={depth(9 + rand(i, 2) * 5)}>
             <g className={`cv-node ${role}${m === me ? ' self' : ''}`}
@@ -131,10 +101,10 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
               onClick={() => pick(m)}
               onMouseEnter={() => setHover(m)} onMouseLeave={() => setHover(null)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(m); } }}>
-              <circle cx={x} cy={y} r={node + 10} className="cv-hit" />
-              {m === me && m !== focus && <circle cx={x} cy={y} r={node + 4} className="cv-ring" />}
-              <circle cx={x} cy={y} r={node} className="cv-face" filter="url(#cv-shade)" />
-              <text x={x} y={y} dy=".35em" textAnchor="middle" className="cv-init" style={{ fontSize: node * 0.9 }}>
+              <circle cx={x} cy={y} r={size + 8} className="cv-hit" />
+              {m === me && m !== focus && <circle cx={x} cy={y} r={size + 4} className="cv-ring" />}
+              <circle cx={x} cy={y} r={size} className="cv-face" filter="url(#cv-shade)" />
+              <text x={x} y={y} dy=".35em" textAnchor="middle" className="cv-init" style={{ fontSize: size * 0.9 }}>
                 {[...name][0]?.toUpperCase()}
               </text>
               {showNames && (
