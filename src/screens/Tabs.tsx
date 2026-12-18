@@ -136,7 +136,7 @@ export function HomeTab({ g, me, todos, now, open }: TabProps) {
       {isClass && g.teacherId === me && <ClassTable g={g} todos={todos} now={now} />}
       {order.length > 1 && (
         <section className="card">
-          <h3>{tr('Who checks whom')}</h3>
+          <h3>{order.includes(me) ? tr('You check {name}', { name: nameOf(g, personCheckedBy(order, me)) }) : tr('Who checks whom')}</h3>
           <CircleView g={g} order={order} me={me} todos={todos} now={now} />
         </section>
       )}
