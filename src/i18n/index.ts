@@ -30,6 +30,9 @@ const KEY = 'due-lang';
 
 function detect(): string {
   try {
+    // ?lang=ko from a language page: use it and remember it
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null;
+    if (q && LANGS.some((l) => l.code === q)) { localStorage.setItem(KEY, q); return q; }
     const saved = localStorage.getItem(KEY);
     if (saved && LANGS.some((l) => l.code === saved)) return saved;
   } catch { /* ignore */ }

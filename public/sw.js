@@ -1,6 +1,6 @@
 // Small service worker: lets Due be installed and open fast.
 // Firestore data is not cached here (Firebase keeps its own offline cache).
-const CACHE = 'due-v7';
+const CACHE = 'due-v8';
 const ROOT = new URL('./', self.location).pathname;
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -16,7 +16,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   // Pages: network first, fall back to the saved copy when offline.
-  if (req.mode === 'navigate') {
+  if (req.mode === 'navigate' && url.pathname === ROOT) {
     e.respondWith(
       fetch(req).then((res) => {
         const copy = res.clone();
