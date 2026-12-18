@@ -34,8 +34,6 @@ export function CircleView({ g, order, me, todos, now }: { g: Group; order: stri
   // The tapped person (or you) decides the colours; hovering only changes the one circle.
   const sel = picked && order.includes(picked) ? picked : inCircle ? me : order[0];
   const focus = hover ?? sel; // whose details the middle shows
-  const checker = n > 1 ? verifierFor(order, sel) : null;
-  const checks = n > 1 ? personCheckedBy(order, sel) : null;
   const fChecker = n > 1 ? verifierFor(order, focus) : null;
   const fChecks = n > 1 ? personCheckedBy(order, focus) : null;
   const rec = todos && now ? achievement(todos, focus, now) : null;
@@ -94,10 +92,8 @@ export function CircleView({ g, order, me, todos, now }: { g: Group; order: stri
           {!rec && focus === me && <text x={C} y={142} dy=".35em" textAnchor="middle" className="cv-c-sub">{t('(you)')}</text>}
           {fChecker && fChecks && (
             <>
-              <circle cx={C - 52} cy={rec ? 184 : 168} r="4.5" className="cv-c-key in" />
-              <text x={C - 44} y={rec ? 184 : 168} dy=".35em" className="cv-c-line">{t('Checked by {name}', { name: cut(nameOf(g, fChecker), 8) })}</text>
-              <circle cx={C - 52} cy={rec ? 201 : 186} r="4.5" className="cv-c-key out" />
-              <text x={C - 44} y={rec ? 201 : 186} dy=".35em" className="cv-c-line">{t('Checks {name}', { name: cut(nameOf(g, fChecks), 8) })}</text>
+              <text x={C} y={rec ? 184 : 168} dy=".35em" textAnchor="middle" className="cv-c-line">{t('Checked by {name}', { name: cut(nameOf(g, fChecker), 8) })}</text>
+              <text x={C} y={rec ? 201 : 186} dy=".35em" textAnchor="middle" className="cv-c-line">{t('Checks {name}', { name: cut(nameOf(g, fChecks), 8) })}</text>
             </>
           )}
           {rec && rec.unchecked > 0 && (
@@ -110,14 +106,15 @@ export function CircleView({ g, order, me, todos, now }: { g: Group; order: stri
           const [x, y] = pt(a);
           const size = sizes[i];
           const [px, py] = push(x, y);
+          const moving = Math.hypot(px, py) > 0.5; // pushed by the pointer: grey
           const [lx, ly] = pt(a, R + size + 10);
           const cos = Math.cos(a);
           const anchor = Math.abs(cos) < 0.3 ? 'middle' : cos > 0 ? 'start' : 'end';
-          const role = m === sel ? 'focus' : m === checker ? 'checker' : m === checks ? 'checks' : '';
+          const role = m === sel ? 'focus' : '';
           const name = nameOf(g, m);
           return (
             <g key={m} className="cv-move" style={{ transform: `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)` }}>
-              <g className={`cv-node ${role}${m === me ? ' self' : ''}${m === hover ? ' hover' : ''}`}
+              <g className={`cv-node ${role}${m === me ? ' self' : ''}${moving || m === hover ? ' moving' : ''}`}
                 role="button" tabIndex={0} aria-pressed={m === sel} aria-label={name}
                 onClick={() => pick(m)}
                 onMouseEnter={() => setHover(m)} onMouseLeave={() => setHover(null)}
@@ -138,9 +135,9 @@ export function CircleView({ g, order, me, todos, now }: { g: Group; order: stri
       {n > 2 && <p className="cv-hint">{t('Tap a name to see who checks them.')}</p>}
       {myChecker && myChecks && (
         <figcaption>
-          <span className="cv-key checker" /> {t('{name} checks you', { name: nameOf(g, myChecker) })}
-          <span className="cv-sep" />
-          <span className="cv-key checks" /> {t('You check {name}', { name: nameOf(g, myChecks) })}
+          {t('{name} checks you', { name: nameOf(g, myChecker) })}
+          <span className="cv-sep">·</span>
+          {t('You check {name}', { name: nameOf(g, myChecks) })}
         </figcaption>
       )}
     </figure>
