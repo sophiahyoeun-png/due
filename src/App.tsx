@@ -31,6 +31,9 @@ function Splash() {
   return <div className="splash"><h1 className="wordmark big">solid-arity</h1></div>;
 }
 
+/** From this hour, remind people who still have proof to check. */
+const REMIND_HOUR = 22;
+
 type Tab = 'home' | 'mine' | 'check' | 'ledger' | 'points' | 'me';
 
 function SignedIn({ user }: { user: User }) {
@@ -86,6 +89,12 @@ function SignedIn({ user }: { user: User }) {
         ))}
       </nav>
       <main>
+        {toCheck > 0 && new Date(now).getHours() >= REMIND_HOUR && tab !== 'check' && (
+          <div className="remind" role="status">
+            <span>{t("It's past 10 pm: {n} waiting for your check. If you don't check in time, it counts against you.", { n: toCheck })}</span>
+            <button className="btn small" onClick={() => setTab('check')}>{t('Check now')}</button>
+          </div>
+        )}
         {tab === 'home' && <HomeTab {...props} />}
         {tab === 'mine' && <MineTab {...props} />}
         {tab === 'check' && <CheckTab {...props} />}

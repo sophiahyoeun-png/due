@@ -369,5 +369,16 @@
  "History": "ประวัติศาสตร์",
  "Other": "อื่นๆ",
  "Checks {name}": "ตรวจของ {name}",
- "Tap a name to see who checks them.": "แตะชื่อเพื่อดูว่าใครตรวจของเขา"
+ "Tap a name to see who checks them.": "แตะชื่อเพื่อดูว่าใครตรวจของเขา",
+ "It's past 10 pm: {n} waiting for your check. If you don't check in time, it counts against you.": "เลย 4 ทุ่มแล้ว: มี {n} รายการรอคุณตรวจ ถ้าไม่ตรวจทันเวลา จะนับเป็นผลเสียของคุณ",
+ "Check now": "ตรวจเลย",
+ "No answer from your checker in 24 hours means approved, and the checker loses 1 point.": "ถ้าผู้ตรวจไม่ตอบใน 24 ชั่วโมงถือว่าผ่าน และผู้ตรวจเสีย 1 คะแนน",
+ "No answer from your checker in 24 hours means approved, and the checker pays the penalty.": "ถ้าผู้ตรวจไม่ตอบใน 24 ชั่วโมงถือว่าผ่าน และผู้ตรวจต้องจ่ายค่าปรับ",
+ "If your checker doesn't respond within 24 hours, your to-do is approved, and your checker loses 1 point.": "ถ้าผู้ตรวจของคุณไม่ตอบใน 24 ชั่วโมง สิ่งที่ต้องทำจะผ่าน และผู้ตรวจเสีย 1 คะแนน",
+ "If your checker doesn't respond within 24 hours, your to-do is approved, and your checker pays the penalty.": "ถ้าผู้ตรวจของคุณไม่ตอบใน 24 ชั่วโมง สิ่งที่ต้องทำจะผ่าน และผู้ตรวจต้องจ่ายค่าปรับ",
+ "Not checked": "ยังไม่ได้ตรวจ",
+ "Didn't check": "ไม่ได้ตรวจ",
+ "No finished to-dos yet.": "ยังไม่มีสิ่งที่ทำเสร็จ",
+ "{n} of {total} done": "ทำแล้ว {n} จาก {total}",
+ "Missed checks: {n}": "พลาดการตรวจ: {n}"
 }

@@ -346,3 +346,23 @@ describe('class mode', () => {
     await assertFails(db('a').doc(`groups/${G}/settlements/x`).set({ debtorId: 'b', confirmedBy: 'a', at: now() }));
   });
 });
+
+describe('checking is a duty', () => {
+  it('a checker who let proof auto-approve can be marked as owing', async () => {
+    await activeGroup();
+    // b's to-do, checked by a, sent 25 hours ago and never checked
+    await env.withSecurityRulesDisabled(async (c) => {
+      await c.firestore().doc(`groups/${G}/todos/late`).set({
+        ...todoData('b', 'a'), status: 'submitted', photoCount: 1, submittedAt: TS.fromMillis(Date.now() - 25 * 3600_000),
+      });
+      await c.firestore().doc(`groups/${G}/todos/fresh`).set({
+        ...todoData('b', 'a'), status: 'submitted', photoCount: 1, submittedAt: TS.fromMillis(Date.now() - 2 * 3600_000),
+      });
+    });
+    await assertSucceeds(db('c').doc(`groups/${G}/settlements/late`).set({ debtorId: 'a', confirmedBy: 'c', at: now() }));
+    // still inside the 24 hours: the checker owes nothing yet
+    await assertFails(db('c').doc(`groups/${G}/settlements/fresh`).set({ debtorId: 'a', confirmedBy: 'c', at: now() }));
+    // someone who is neither owner nor checker
+    await assertFails(db('b').doc(`groups/${G}/settlements/late`).set({ debtorId: 'd', confirmedBy: 'b', at: now() }));
+  });
+});

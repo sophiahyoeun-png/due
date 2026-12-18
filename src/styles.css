@@ -413,10 +413,6 @@ body { font-weight: 500; }
 .cv { margin: 0; }
 .cv svg { width: 100%; max-width: 400px; display: block; margin: 0 auto; overflow: visible; touch-action: pan-y; }
 .cv-move { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
-.cv-arrow { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: .45; }
-.cv-arrow.hot { stroke: var(--text); stroke-width: 2.2; opacity: 1; }
-.cv-head { fill: var(--muted); opacity: .45; }
-.cv-head.hot { fill: var(--text); opacity: 1; }
 .cv-center { animation: cv-in .25s ease-out; pointer-events: none; }
 @keyframes cv-in { from { opacity: 0; } to { opacity: 1; } }
 .cv-c-name { fill: var(--text); font-size: 26px; font-weight: 800; letter-spacing: -.8px; }
@@ -425,9 +421,13 @@ body { font-weight: 500; }
 .cv-c-key.in { fill: var(--sage); }
 .cv-c-key.out { fill: var(--yellow); }
 .cv-node { cursor: pointer; outline: none; }
-.cv-face { fill: var(--sand); stroke: var(--bg); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; transition: fill .25s, transform .25s; }
+.cv-face { fill: var(--sand); transform-box: fill-box; transform-origin: center; transition: fill .25s, transform .25s; }
 .cv-node .cv-init { fill: var(--sand-ink); font-weight: 700; pointer-events: none; }
-.cv-node:hover .cv-face, .cv-node.focus .cv-face { transform: scale(1.12); }
+.cv-node.hover .cv-face, .cv-node.focus .cv-face { transform: scale(1.12); }
+.cv-node.hover:not(.focus) .cv-face { fill: #696969; }
+.cv-node.hover:not(.focus) .cv-init { fill: #fff; }
+.cv-c-pct { fill: var(--text); font-size: 40px; font-weight: 800; letter-spacing: -1.5px; }
+.cv-c-warn { fill: var(--terra); font-size: 11.5px; font-weight: 700; }
 .cv-node.focus .cv-face { fill: #302e2f; }
 .cv-node.focus .cv-init { fill: #fff; }
 .cv-node.checker .cv-face { fill: var(--sage); }
@@ -445,3 +445,5 @@ body { font-weight: 500; }
 .cv-key.checks { background: var(--yellow); }
 .cv-sep { width: 14px; }
 @media (prefers-reduced-motion: reduce) { .cv-move { transition: none; } }
+.remind { display: flex; align-items: center; gap: 12px; background: var(--yellow); color: var(--yellow-ink); border-radius: 18px; padding: 12px 14px; margin: 12px auto 0; max-width: 680px; font-size: 14px; font-weight: 600; }
+.remind span { flex: 1; }

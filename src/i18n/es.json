@@ -369,5 +369,16 @@
  "History": "Historia",
  "Other": "Otra",
  "Checks {name}": "Revisa a {name}",
- "Tap a name to see who checks them.": "Toca un nombre para ver quién lo revisa."
+ "Tap a name to see who checks them.": "Toca un nombre para ver quién lo revisa.",
+ "It's past 10 pm: {n} waiting for your check. If you don't check in time, it counts against you.": "Son más de las 10 p. m.: {n} esperan tu revisión. Si no revisas a tiempo, cuenta en tu contra.",
+ "Check now": "Revisar ahora",
+ "No answer from your checker in 24 hours means approved, and the checker loses 1 point.": "Sin respuesta de quien revisa en 24 horas, se aprueba y quien revisa pierde 1 punto.",
+ "No answer from your checker in 24 hours means approved, and the checker pays the penalty.": "Sin respuesta de quien revisa en 24 horas, se aprueba y quien revisa paga la penalización.",
+ "If your checker doesn't respond within 24 hours, your to-do is approved, and your checker loses 1 point.": "Si quien te revisa no responde en 24 horas, tu tarea se aprueba y esa persona pierde 1 punto.",
+ "If your checker doesn't respond within 24 hours, your to-do is approved, and your checker pays the penalty.": "Si quien te revisa no responde en 24 horas, tu tarea se aprueba y esa persona paga la penalización.",
+ "Not checked": "Sin revisar",
+ "Didn't check": "No revisó",
+ "No finished to-dos yet.": "Aún no hay tareas terminadas.",
+ "{n} of {total} done": "{n} de {total} hechas",
+ "Missed checks: {n}": "Revisiones perdidas: {n}"
 }

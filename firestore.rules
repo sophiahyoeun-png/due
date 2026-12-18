@@ -328,7 +328,11 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['debtorId', 'confirmedBy', 'at'])
           && request.resource.data.confirmedBy == me()
           && request.resource.data.debtorId != me()
-          && get(todoPath(tid)).data.ownerId == request.resource.data.debtorId
+          && (get(todoPath(tid)).data.ownerId == request.resource.data.debtorId
+              // or the checker, when the proof auto-approved because they never checked
+              || (get(todoPath(tid)).data.verifierId == request.resource.data.debtorId
+                  && get(todoPath(tid)).data.status == 'submitted'
+                  && request.time > get(todoPath(tid)).data.submittedAt + duration.value(24, 'h')))
           && request.resource.data.at == request.time;
         allow delete: if isMember(gid) && resource.data.confirmedBy == me();
         allow update: if false;

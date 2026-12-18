@@ -122,7 +122,9 @@ export function RulesList({ g }: { g: Group }) {
       <li>{tr('Prove each to-do with one or more photos. Daily: by midnight. Long-term: by its own date.')}</li>
       <li>{tr('The person before you in the circle checks your proof.')}</li>
       <li>{tr('Rejected? You get one resubmit within 6 hours.')}</li>
-      <li>{tr('No answer from your checker in 24 hours means approved.')}</li>
+      <li>{g.mode === 'class'
+        ? tr('No answer from your checker in 24 hours means approved, and the checker loses 1 point.')
+        : tr('No answer from your checker in 24 hours means approved, and the checker pays the penalty.')}</li>
       {g.mode === 'class'
         ? <li>{tr('Each approved to-do earns 1 point. Missed or failed to-dos are recorded. Your teacher sees both.')}</li>
         : <li>{tn('Missed or failed = {amount} per to-do.', { amount: <b>{penaltyText(r)}</b> })} {r.penaltyText}</li>}

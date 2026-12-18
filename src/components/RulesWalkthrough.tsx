@@ -58,11 +58,14 @@ export function RulesWalkthrough({ g, me, busy, onSign }: { g: Group; me: string
     },
     {
       title: t('Auto-approve.'),
-      say: t("If your checker doesn't respond within 24 hours, your to-do is approved."),
+      say: isClass
+        ? t("If your checker doesn't respond within 24 hours, your to-do is approved, and your checker loses 1 point.")
+        : t("If your checker doesn't respond within 24 hours, your to-do is approved, and your checker pays the penalty."),
       example: (
         <>
           <div className="ex gray"><span className="l">{t('Sent · waiting')}</span><span className="t">{t('English: one mock test')}</span><span className="r">{t('{h}h', { h: 24 })}</span></div>
           <div className="ex sage"><span className="l">{t('Approved · auto')}</span><span className="t">{t('English: one mock test')}</span><span className="r">✓</span></div>
+          <div className="ex terra"><span className="l">{t('Not checked')} · {checker}</span><span className="t">{t("Didn't check")}</span><span className="r">{isClass ? '−1' : fine}</span></div>
         </>
       ),
     },

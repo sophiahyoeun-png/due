@@ -369,5 +369,16 @@
  "History": "歴史",
  "Other": "その他",
  "Checks {name}": "{name}さんをチェック",
- "Tap a name to see who checks them.": "名前をタップすると、誰がチェックするか見られます。"
+ "Tap a name to see who checks them.": "名前をタップすると、誰がチェックするか見られます。",
+ "It's past 10 pm: {n} waiting for your check. If you don't check in time, it counts against you.": "夜10時を過ぎました：チェック待ちが{n}件あります。時間内にチェックしないと、あなたのマイナスになります。",
+ "Check now": "今すぐチェック",
+ "No answer from your checker in 24 hours means approved, and the checker loses 1 point.": "24時間以内にチェックがなければ承認され、チェック担当は1ポイント失います。",
+ "No answer from your checker in 24 hours means approved, and the checker pays the penalty.": "24時間以内にチェックがなければ承認され、チェック担当がペナルティを払います。",
+ "If your checker doesn't respond within 24 hours, your to-do is approved, and your checker loses 1 point.": "チェック担当が24時間以内に答えないと、やることは承認され、その人は1ポイント失います。",
+ "If your checker doesn't respond within 24 hours, your to-do is approved, and your checker pays the penalty.": "チェック担当が24時間以内に答えないと、やることは承認され、その人がペナルティを払います。",
+ "Not checked": "未チェック",
+ "Didn't check": "チェックしなかった",
+ "No finished to-dos yet.": "終わったやることはまだありません。",
+ "{n} of {total} done": "{total}件中{n}件達成",
+ "Missed checks: {n}": "チェック漏れ：{n}"
 }

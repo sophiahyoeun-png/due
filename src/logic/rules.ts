@@ -101,9 +101,31 @@ export interface StudentStats {
   uid: string;
   points: number; // approved to-dos (by the checker or automatically)
   missed: number; // missed or failed to-dos
+  unchecked: number; // proof this student should have checked but let auto-approve (-1 point each)
   todayPlanned: number;
   todaySent: number; // proof sent today (waiting or already decided)
   todayDone: number;
+}
+
+/** Checking is a duty: a to-do that auto-approved because the checker never answered
+ *  counts against the checker. Only proof sent after this rule started counts. */
+export const UNCHECKED_SINCE = Date.UTC(2026, 11, 18, 12);
+export function isUnchecked(t: Todo, now: number): boolean {
+  return outcome(t, now) === 'auto_approved' && (t.submittedAt ?? 0) >= UNCHECKED_SINCE;
+}
+
+/** Track record: of the to-dos that are finished (done or failed), how many were done.
+ *  To-dos still open or waiting for a check are left out. */
+export function achievement(todos: Todo[], uid: string, now: number) {
+  let done = 0;
+  let total = 0;
+  for (const t of todos) {
+    if (t.ownerId !== uid) continue;
+    const o = outcome(t, now);
+    if (isDone(o)) { done++; total++; } else if (isFailed(o)) total++;
+  }
+  const unchecked = todos.filter((t) => t.verifierId === uid && isUnchecked(t, now)).length;
+  return { done, total, pct: total ? Math.round((done / total) * 100) : null, unchecked };
 }
 
 /** A class works in rounds: from D-14 up to and including the exam day (D-Day). */
@@ -122,10 +144,12 @@ export function classStats(todos: Todo[], circle: string[], now: number, examDay
   return circle
     .map((uid) => {
       const mine = todos.filter((t) => t.ownerId === uid && inRound(t, examDay));
+      const unchecked = todos.filter((t) => t.verifierId === uid && inRound(t, examDay) && isUnchecked(t, now)).length;
       const todays = mine.filter((t) => t.kind === 'daily' && t.day === today);
       return {
         uid,
-        points: mine.filter((t) => isDone(outcome(t, now))).length,
+        points: mine.filter((t) => isDone(outcome(t, now))).length - unchecked,
+        unchecked,
         missed: mine.filter((t) => isFailed(outcome(t, now))).length,
         todayPlanned: todays.length,
         todaySent: todays.filter((t) => t.status !== 'planned' || isDone(outcome(t, now))).length,
@@ -240,7 +264,7 @@ export interface Debt {
   debtorId: string;
   title: string;
   day: string;
-  why: 'missed' | 'failed';
+  why: 'missed' | 'failed' | 'unchecked'; // unchecked: the checker let it auto-approve
   amount: number;
   settled: boolean;
 }
@@ -262,6 +286,10 @@ export function computeLedger(
   const debts: Debt[] = [];
   for (const t of todos) {
     const o = outcome(t, now);
+    if (isUnchecked(t, now)) {
+      debts.push({ todoId: t.id, debtorId: t.verifierId, title: t.title, day: t.day, why: 'unchecked', amount: penalty.amount, settled: settledTodoIds.has(t.id) });
+      continue;
+    }
     if (!isFailed(o)) continue;
     debts.push({
       todoId: t.id,

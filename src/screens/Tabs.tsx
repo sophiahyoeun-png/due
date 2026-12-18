@@ -105,7 +105,7 @@ function ClassTable({ g, todos, now }: { g: Group; todos: Todo[]; now: number })
       <h3>{tr('Class today')}</h3>
       <table className="class-table">
         <thead>
-          <tr><th>{tr('Student')}</th><th className="num">{tr('Planned')}</th><th className="num">{tr('Sent')}</th><th className="num">{tr('Done')}</th><th className="num">{tr('Points')}</th><th className="num">{tr('Missed')}</th></tr>
+          <tr><th>{tr('Student')}</th><th className="num">{tr('Planned')}</th><th className="num">{tr('Sent')}</th><th className="num">{tr('Done')}</th><th className="num">{tr('Points')}</th><th className="num">{tr('Missed')}</th><th className="num">{tr("Didn't check")}</th></tr>
         </thead>
         <tbody>
           {rows.map((r) => (
@@ -116,6 +116,7 @@ function ClassTable({ g, todos, now }: { g: Group; todos: Todo[]; now: number })
               <td className="num">{r.todayDone}</td>
               <td className="num">{r.points}</td>
               <td className="num">{r.missed}</td>
+              <td className="num">{r.unchecked}</td>
             </tr>
           ))}
         </tbody>
@@ -136,7 +137,7 @@ export function HomeTab({ g, me, todos, now, open }: TabProps) {
       {order.length > 1 && (
         <section className="card">
           <h3>{tr('Who checks whom')}</h3>
-          <CircleView g={g} order={order} me={me} />
+          <CircleView g={g} order={order} me={me} todos={todos} now={now} />
         </section>
       )}
       {order.map((uid) => {
@@ -370,7 +371,7 @@ export function LedgerTab({ g, me, todos, now, settled }: TabProps & { settled: 
             <div className="row static o-missed" key={d.todoId}>
               <span className="row-main">
                 <span className="row-title">{nameOf(g, d.debtorId)} · {d.title}</span>
-                <span className="row-sub"><span>{dayLabel(d.day, today)} · {d.why === 'missed' ? tr('Missed') : tr('Rejected')}</span></span>
+                <span className="row-sub"><span>{dayLabel(d.day, today)} · {d.why === 'missed' ? tr('Missed') : d.why === 'unchecked' ? tr("Didn't check") : tr('Rejected')}</span></span>
               </span>
               {d.debtorId !== me ? (
                 <button className="btn small" onClick={() => run(() => markPaid(g.id, d.todoId, d.debtorId, me))}>{tr('Mark paid')}</button>
@@ -421,7 +422,7 @@ export function MeTab({ g, me, user, todos, now }: TabProps & { user: User }) {
         <h3>{g.name}</h3>
         {g.teacherId && <p className="small">{tr('Teacher: {name}', { name: nameOf(g, g.teacherId) })}</p>}
         <p className="muted small">{tr('The circle (each person is checked by the one before; the first by the last):')}</p>
-        <CircleView g={g} order={circleOf(g.members, g.teacherId)} me={me} />
+        <CircleView g={g} order={circleOf(g.members, g.teacherId)} me={me} todos={todos} now={now} />
       </section>
       <section className="card">
         <h3>{tr('Language')}</h3>

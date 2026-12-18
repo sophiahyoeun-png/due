@@ -3,7 +3,7 @@ import {
   AUTO_APPROVE_MS, GRACE_MS, HOUR, MAX_PHOTO_CHARS, Todo,
   addDays, canDecide, canDelete, canPlanFor, canStartGroup, canSubmit, computeLedger, currentRound,
   dayKey, endOfDay, isValidLongDeadline, makeInviteCode, nextDeadline, outcome, personCheckedBy,
-  photoTooBig, streak, verifierFor, verifierMap, circleOf, dday, roundStart, inRound, classStats,
+  photoTooBig, streak, verifierFor, verifierMap, circleOf, dday, roundStart, inRound, classStats, isUnchecked, achievement, UNCHECKED_SINCE,
 } from './rules';
 
 const at = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min).getTime();
@@ -249,5 +249,32 @@ describe('class mode', () => {
     expect(s.map((r) => [r.uid, r.points, r.missed])).toEqual([['b', 2, 0], ['a', 1, 1]]);
     expect(s[1].todayPlanned).toBe(1);
     expect(s[1].todaySent).toBe(0);
+  });
+});
+
+describe('checking is a duty', () => {
+  const sent = Date.UTC(2026, 11, 19, 12);
+  it('proof left unchecked for 24h costs the checker', () => {
+    const t = todo({ ownerId: 'b', verifierId: 'a', status: 'submitted', submittedAt: sent, photoCount: 1 });
+    expect(isUnchecked(t, sent + 23 * HOUR)).toBe(false);
+    expect(isUnchecked(t, sent + 25 * HOUR)).toBe(true);
+    const { debts } = computeLedger([t], sent + 25 * HOUR, ['a', 'b'], { amount: 5000, unit: '₩', text: '' }, new Set());
+    expect(debts.map((d) => [d.debtorId, d.why])).toEqual([['a', 'unchecked']]);
+  });
+  it('older proof (before the rule) does not count', () => {
+    const t = todo({ status: 'submitted', submittedAt: UNCHECKED_SINCE - HOUR, photoCount: 1 });
+    expect(isUnchecked(t, UNCHECKED_SINCE + 48 * HOUR)).toBe(false);
+  });
+  it('track record counts only finished to-dos', () => {
+    const now = Date.UTC(2026, 11, 25, 12);
+    const todos = [
+      todo({ id: '1', status: 'approved' }),
+      todo({ id: '2', status: 'approved' }),
+      todo({ id: '3', status: 'planned', deadline: now - HOUR }), // missed
+      todo({ id: '4', status: 'planned', deadline: now + HOUR }), // still open: left out
+      todo({ id: '5', status: 'submitted', submittedAt: now - HOUR }), // waiting: left out
+    ];
+    expect(achievement(todos, 'a', now)).toEqual({ done: 2, total: 3, pct: 67, unchecked: 0 });
+    expect(achievement([], 'a', now).pct).toBeNull();
   });
 });

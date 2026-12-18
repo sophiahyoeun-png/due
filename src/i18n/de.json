@@ -369,5 +369,16 @@
  "History": "Geschichte",
  "Other": "Sonstiges",
  "Checks {name}": "Prüft {name}",
- "Tap a name to see who checks them.": "Tippe auf einen Namen, um zu sehen, wer ihn prüft."
+ "Tap a name to see who checks them.": "Tippe auf einen Namen, um zu sehen, wer ihn prüft.",
+ "It's past 10 pm: {n} waiting for your check. If you don't check in time, it counts against you.": "Es ist nach 22 Uhr: {n} warten auf deine Prüfung. Wenn du nicht rechtzeitig prüfst, zählt es gegen dich.",
+ "Check now": "Jetzt prüfen",
+ "No answer from your checker in 24 hours means approved, and the checker loses 1 point.": "Keine Antwort vom Prüfer in 24 Stunden heißt genehmigt, und der Prüfer verliert 1 Punkt.",
+ "No answer from your checker in 24 hours means approved, and the checker pays the penalty.": "Keine Antwort vom Prüfer in 24 Stunden heißt genehmigt, und der Prüfer zahlt die Strafe.",
+ "If your checker doesn't respond within 24 hours, your to-do is approved, and your checker loses 1 point.": "Wenn dein Prüfer nicht innerhalb von 24 Stunden antwortet, ist deine Aufgabe genehmigt und er verliert 1 Punkt.",
+ "If your checker doesn't respond within 24 hours, your to-do is approved, and your checker pays the penalty.": "Wenn dein Prüfer nicht innerhalb von 24 Stunden antwortet, ist deine Aufgabe genehmigt und er zahlt die Strafe.",
+ "Not checked": "Nicht geprüft",
+ "Didn't check": "Nicht geprüft",
+ "No finished to-dos yet.": "Noch keine erledigten Aufgaben.",
+ "{n} of {total} done": "{n} von {total} erledigt",
+ "Missed checks: {n}": "Verpasste Prüfungen: {n}"
 }

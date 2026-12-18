@@ -369,5 +369,16 @@
  "History": "历史",
  "Other": "其他",
  "Checks {name}": "检查{name}",
- "Tap a name to see who checks them.": "点名字可以看到谁检查谁。"
+ "Tap a name to see who checks them.": "点名字可以看到谁检查谁。",
+ "It's past 10 pm: {n} waiting for your check. If you don't check in time, it counts against you.": "已过晚上10点：有{n}项等你检查。不按时检查，会算在你头上。",
+ "Check now": "现在检查",
+ "No answer from your checker in 24 hours means approved, and the checker loses 1 point.": "24小时内没人检查就自动通过，检查人扣1分。",
+ "No answer from your checker in 24 hours means approved, and the checker pays the penalty.": "24小时内没人检查就自动通过，检查人要受罚。",
+ "If your checker doesn't respond within 24 hours, your to-do is approved, and your checker loses 1 point.": "如果检查人24小时内没回应，你的待办会通过，检查人扣1分。",
+ "If your checker doesn't respond within 24 hours, your to-do is approved, and your checker pays the penalty.": "如果检查人24小时内没回应，你的待办会通过，检查人要受罚。",
+ "Not checked": "未检查",
+ "Didn't check": "没有检查",
+ "No finished to-dos yet.": "还没有完成的待办。",
+ "{n} of {total} done": "{total}项中完成{n}项",
+ "Missed checks: {n}": "漏检：{n}"
 }
