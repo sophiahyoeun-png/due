@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 
 // FIREBASE_CONFIG: the whole "firebaseConfig = { ... }" block copied from the Firebase console,
 // saved as one GitHub repository variable. Each value in it is picked out here.
@@ -21,10 +22,27 @@ function fromBlock(text = '') {
   return define;
 }
 
-// BASE_PATH is set by the GitHub Pages build (for example "/due/"). Locally it is "/".
+// BASE_PATH is set by the GitHub Pages build (for example "/solid-arity/"). Locally it is "/".
+const BASE = process.env.BASE_PATH || '/';
+// The site's full address, for search engines and link previews. Follows the repository name.
+const SITE = (process.env.SITE_ORIGIN || 'http://localhost:5173') + BASE;
+
+/** Puts the real address into index.html and writes sitemap.xml + robots.txt for it. */
+function siteAddress(): Plugin {
+  return {
+    name: 'site-address',
+    transformIndexHtml: (html) => html.replaceAll('%SITE%', SITE),
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source:
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n</urlset>\n` });
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n` });
+    },
+  };
+}
+
 export default defineConfig({
-  base: process.env.BASE_PATH || '/',
-  plugins: [react()],
+  base: BASE,
+  plugins: [react(), siteAddress()],
   define: fromBlock(process.env.FIREBASE_CONFIG),
   build: { chunkSizeWarningLimit: 1000 },
 });

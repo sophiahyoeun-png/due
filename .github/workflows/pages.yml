@@ -31,6 +31,7 @@ jobs:
         env:
           # Own domain? Add a repository variable BASE_PATH with the value /
           BASE_PATH: ${{ vars.BASE_PATH || format('/{0}/', github.event.repository.name) }}
+          SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
           # Firebase web config: one repository variable FIREBASE_CONFIG holding the whole
           # "firebaseConfig = { ... }" block from the Firebase console. (Settings → Secrets and variables → Actions)
           FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG || secrets.FIREBASE_CONFIG }}

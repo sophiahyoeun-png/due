@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://sophiahyoeun-png.github.io/due/sitemap.xml
