@@ -7,6 +7,7 @@ import {
 } from '../logic/rules';
 import { AccountActions } from '../components/AccountActions';
 import { LegalLinks } from '../components/Legal';
+import { PalettePicker } from '../components/PalettePicker';
 import { Avatar, dayLabel, Handle, errText, formatAmount, nameOf, penaltyText, RulesList, TodoRow } from '../ui';
 
 export interface TabProps {
@@ -321,6 +322,7 @@ export function MeTab({ g, me, user, todos, now }: TabProps & { user: User }) {
           {g.members.map((m) => <li key={m}>{nameOf(g, m)}{m === me && <span className="muted"> (you)</span>}</li>)}
         </ol>
       </section>
+      <PalettePicker />
       <section className="card">
         <h3>Rules · locked</h3>
         <RulesList g={g} />

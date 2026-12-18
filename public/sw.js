@@ -1,6 +1,6 @@
 // Small service worker: lets Due be installed and open fast.
 // Firestore data is not cached here (Firebase keeps its own offline cache).
-const CACHE = 'due-v2';
+const CACHE = 'due-v3';
 const ROOT = new URL('./', self.location).pathname;
 
 self.addEventListener('install', () => self.skipWaiting());
