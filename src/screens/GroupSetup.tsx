@@ -3,6 +3,7 @@ import { User } from 'firebase/auth';
 import { AccountActions } from '../components/AccountActions';
 import { createGroup, joinGroup } from '../data';
 import { errText } from '../ui';
+import { addDays, dayKey } from '../logic/rules';
 import { clearInvite, pendingInvite } from '../invite';
 import { t } from '../i18n';
 
@@ -12,6 +13,10 @@ export function GroupSetup({ user, myName, myHandle }: { user: User; myName: str
   const [code, setCode] = useState(invited);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [mode, setMode] = useState<'friends' | 'class'>('friends');
+  const [examName, setExamName] = useState('');
+  const today = dayKey(new Date());
+  const [examDay, setExamDay] = useState(addDays(today, 14));
 
   async function run(e: FormEvent, fn: () => Promise<unknown>) {
     e.preventDefault();
@@ -25,6 +30,35 @@ export function GroupSetup({ user, myName, myHandle }: { user: User; myName: str
       setBusy(false);
     }
   }
+
+  const startForm = (
+    <form className="card stack" onSubmit={(e) => run(e, () => createGroup(user, myName, groupName.trim(), myHandle,
+      mode === 'class' ? { exam: examName.trim() ? { name: examName.trim(), day: examDay } : null } : undefined))}>
+      <h3>{t('Start a group')}</h3>
+      <div className="mode-pick">
+        <button type="button" aria-pressed={mode === 'friends'} onClick={() => setMode('friends')}>
+          <b>{t('Friends')}</b><span>{t('Check each other, with a penalty.')}</span>
+        </button>
+        <button type="button" aria-pressed={mode === 'class'} onClick={() => setMode('class')}>
+          <b>{t('Class')}</b><span>{t('For teachers. Students earn points before an exam.')}</span>
+        </button>
+      </div>
+      <input placeholder={mode === 'class' ? t('Class name') : t('Group name')} value={groupName}
+        onChange={(e) => setGroupName(e.target.value)} required maxLength={40} />
+      {mode === 'class' && (
+        <>
+          <label>{t('Exam name')}
+            <input placeholder={t('e.g. Midterm')} value={examName} onChange={(e) => setExamName(e.target.value)} maxLength={40} />
+          </label>
+          <label>{t('Exam date')}
+            <input type="date" value={examDay} min={today} onChange={(e) => setExamDay(e.target.value)} />
+          </label>
+          <p className="muted small">{t('Each round is the 14 days before the exam. After it, set the next exam to start a new round.')}</p>
+        </>
+      )}
+      <button className="btn primary block" disabled={busy}>{mode === 'class' ? t('Create class') : t('Create group')}</button>
+    </form>
+  );
 
   return (
     <div className="page narrow">
@@ -50,18 +84,10 @@ export function GroupSetup({ user, myName, myHandle }: { user: User; myName: str
 
       <div className="or">{t('or')}</div>
 
-      <form className="card stack" onSubmit={(e) => run(e, () => createGroup(user, myName, groupName.trim(), myHandle))}>
-        <h3>{t('Start a group')}</h3>
-        <input placeholder={t('Group name')} value={groupName} onChange={(e) => setGroupName(e.target.value)} required maxLength={40} />
-        <button className="btn primary block" disabled={busy}>{t('Create group')}</button>
-      </form>
+      {startForm}
 
 </>) : (<>
-      <form className="card stack" onSubmit={(e) => run(e, () => createGroup(user, myName, groupName.trim(), myHandle))}>
-        <h3>{t('Start a group')}</h3>
-        <input placeholder={t('Group name')} value={groupName} onChange={(e) => setGroupName(e.target.value)} required maxLength={40} />
-        <button className="btn primary block" disabled={busy}>{t('Create group')}</button>
-      </form>
+      {startForm}
 
       <div className="or">{t('or')}</div>
 

@@ -27,6 +27,7 @@ export interface Todo {
   submittedAt?: number | null;
   decidedAt?: number | null;
   reason?: string;
+  subject?: string; // class mode: which subject (key from SUBJECTS)
 }
 
 /** What a to-do really is right now, after applying deadlines and timers. */
@@ -70,12 +71,68 @@ export function verifierMap(order: string[]): Record<string, string> {
   return map;
 }
 
-export function canStartGroup(members: string[], signatures: Record<string, boolean>): boolean {
+/** Who is in the checking circle: everyone, except a class's teacher (who only watches). */
+export function circleOf(members: string[], teacherId?: string | null): string[] {
+  return teacherId ? members.filter((m) => m !== teacherId) : members;
+}
+
+/** At least 2 in the circle (at most 30) and every member signed, the teacher too. */
+export function canStartGroup(members: string[], signatures: Record<string, boolean>, teacherId?: string | null): boolean {
+  const circle = circleOf(members, teacherId);
   return (
-    members.length >= MIN_MEMBERS &&
-    members.length <= MAX_MEMBERS &&
+    circle.length >= MIN_MEMBERS &&
+    circle.length <= MAX_MEMBERS &&
     members.every((m) => signatures[m] === true)
   );
+}
+
+// ---------- class mode: exam prep ----------
+
+export const SUBJECTS = ['Korean', 'Math', 'English', 'Science', 'Social studies', 'History', 'Other'] as const;
+
+/** "D-23", "D-Day" or "D+2" for an exam on `examDay` ('YYYY-MM-DD'). */
+export function dday(examDay: string, now: number): string {
+  const diff = Math.round((parseDayKey(examDay).getTime() - parseDayKey(dayKey(new Date(now))).getTime()) / (24 * HOUR));
+  if (diff === 0) return 'D-Day';
+  return diff > 0 ? `D-${diff}` : `D+${-diff}`;
+}
+
+export interface StudentStats {
+  uid: string;
+  points: number; // approved to-dos (by the checker or automatically)
+  missed: number; // missed or failed to-dos
+  todayPlanned: number;
+  todaySent: number; // proof sent today (waiting or already decided)
+  todayDone: number;
+}
+
+/** A class works in rounds: from D-14 up to and including the exam day (D-Day). */
+export const ROUND_DAYS = 14;
+export function roundStart(examDay: string): string {
+  return addDays(examDay, -ROUND_DAYS);
+}
+export function inRound(t: Todo, examDay?: string | null): boolean {
+  return !examDay || (t.day >= roundStart(examDay) && t.day <= examDay);
+}
+
+/** One row per student for the teacher's overview and the points table, best first.
+ *  With an exam day, only that exam's 14-day round counts. */
+export function classStats(todos: Todo[], circle: string[], now: number, examDay?: string | null): StudentStats[] {
+  const today = dayKey(new Date(now));
+  return circle
+    .map((uid) => {
+      const mine = todos.filter((t) => t.ownerId === uid && inRound(t, examDay));
+      const todays = mine.filter((t) => t.kind === 'daily' && t.day === today);
+      return {
+        uid,
+        points: mine.filter((t) => isDone(outcome(t, now))).length,
+        missed: mine.filter((t) => isFailed(outcome(t, now))).length,
+        todayPlanned: todays.length,
+        todaySent: todays.filter((t) => t.status !== 'planned' || isDone(outcome(t, now))).length,
+        todayDone: todays.filter((t) => isDone(outcome(t, now))).length,
+      };
+    })
+    .sort((a, b) => b.points - a.points || a.missed - b.missed);
 }
 
 // ---------- days and deadlines (local time of the device) ----------

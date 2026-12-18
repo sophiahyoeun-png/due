@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Group } from '../data';
-import { personCheckedBy, verifierFor } from '../logic/rules';
+import { circleOf, personCheckedBy, verifierFor } from '../logic/rules';
+import { CircleView } from './CircleView';
 import { nameOf, penaltyText } from '../ui';
 import { t } from '../i18n';
 
@@ -11,7 +12,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** The group rules, one at a time, each with an example, ending with the signature. */
 export function RulesWalkthrough({ g, me, busy, onSign }: { g: Group; me: string; busy: boolean; onSign: () => void }) {
   const r = g.rules;
-  const order = g.members;
+  const order = circleOf(g.members, g.teacherId);
+  const isClass = g.mode === 'class';
   const checker = order.length > 1 ? nameOf(g, verifierFor(order, me)) : t('A friend');
   const checks = order.length > 1 ? nameOf(g, personCheckedBy(order, me)) : t('a friend');
   const plan = `${pad(r.planByHour)}:00`;
@@ -23,8 +25,8 @@ export function RulesWalkthrough({ g, me, busy, onSign }: { g: Group; me: string
       say: t("Add today's to-dos before {time}. After that, you can only add them for tomorrow.", { time: plan }),
       example: (
         <>
-          <div className="ex"><span className="l">{t('To do · today')}</span><span className="t">{t('Read 30 pages')}</span><span className="r">{t('by {time}', { time: plan })}</span></div>
-          <div className="ex gray"><span className="l">{t('After {time} · tomorrow', { time: plan })}</span><span className="t">{t('Gym: legs')}</span><span className="r" /></div>
+          <div className="ex"><span className="l">{t('To do · today')}</span><span className="t">{t('Math: 10 pages of the study guide')}</span><span className="r">{t('by {time}', { time: plan })}</span></div>
+          <div className="ex gray"><span className="l">{t('After {time} · tomorrow', { time: plan })}</span><span className="t">{t('English: review 50 vocab words')}</span><span className="r" /></div>
         </>
       ),
     },
@@ -37,9 +39,11 @@ export function RulesWalkthrough({ g, me, busy, onSign }: { g: Group; me: string
       title: t('Who checks you.'),
       say: t("{checker} checks your photos. You check {checks}'s.", { checker, checks }),
       example: (
-        <div className="wt-circle">
-          <span>{checker}</span><i>→</i><span className="me">{t('You')}</span><i>→</i><span>{checks}</span>
-        </div>
+        order.length > 1 ? <CircleView g={g} order={order} me={me} /> : (
+          <div className="wt-circle">
+            <span>{checker}</span><i>→</i><span className="me">{t('You')}</span><i>→</i><span>{checks}</span>
+          </div>
+        )
       ),
     },
     {
@@ -47,7 +51,7 @@ export function RulesWalkthrough({ g, me, busy, onSign }: { g: Group; me: string
       say: t('If your photos are rejected, you can resubmit once within 6 hours. A second rejection counts as a miss.'),
       example: (
         <>
-          <div className="ex yellow"><span className="l">{t('Rejected · resubmit')}</span><span className="t">{t('Cook dinner at home')}</span><span className="r">{t('{time} left', { time: t('{h}h', { h: 6 }) })}</span></div>
+          <div className="ex yellow"><span className="l">{t('Rejected · resubmit')}</span><span className="t">{t('Korean history: review chapter 3')}</span><span className="r">{t('{time} left', { time: t('{h}h', { h: 6 }) })}</span></div>
           <div className="ex terra"><span className="l">{t('Rejected twice')}</span><span className="t">{t('Missed')}</span><span className="r">{fine}</span></div>
         </>
       ),
@@ -57,12 +61,21 @@ export function RulesWalkthrough({ g, me, busy, onSign }: { g: Group; me: string
       say: t("If your checker doesn't respond within 24 hours, your to-do is approved."),
       example: (
         <>
-          <div className="ex gray"><span className="l">{t('Sent · waiting')}</span><span className="t">{t('Run 5 km')}</span><span className="r">{t('{h}h', { h: 24 })}</span></div>
-          <div className="ex sage"><span className="l">{t('Approved · auto')}</span><span className="t">{t('Run 5 km')}</span><span className="r">✓</span></div>
+          <div className="ex gray"><span className="l">{t('Sent · waiting')}</span><span className="t">{t('English: one mock test')}</span><span className="r">{t('{h}h', { h: 24 })}</span></div>
+          <div className="ex sage"><span className="l">{t('Approved · auto')}</span><span className="t">{t('English: one mock test')}</span><span className="r">✓</span></div>
         </>
       ),
     },
-    {
+    isClass ? {
+      title: t('Points.'),
+      say: t('Each approved to-do earns 1 point. Missed or failed to-dos are recorded. Your teacher sees both.'),
+      example: (
+        <>
+          <div className="ex sage"><span className="l">{t('Approved')}</span><span className="t">{t('Science: 20 workbook questions')}</span><span className="r">+1</span></div>
+          <div className="ex terra"><span className="l">{t('Missed')}</span><span className="t">{t('Math: 10 pages of the study guide')}</span><span className="r">0</span></div>
+        </>
+      ),
+    } : {
       title: t('Penalty.'),
       say: <>{t('Each missed or failed to-do costs {amount}.', { amount: fine })}{r.penaltyText ? <> {r.penaltyText}</> : null}</>,
       example: <div><div className="ex-big">{fine}</div><p className="muted small">{t('per miss')}</p></div>,

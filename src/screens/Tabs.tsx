@@ -1,8 +1,8 @@
 import { FormEvent, useMemo, useState } from 'react';
 import { User } from 'firebase/auth';
-import { addTodo, Group, markPaid, unmarkPaid } from '../data';
+import { addTodo, Group, markPaid, setExam, unmarkPaid } from '../data';
 import {
-  addDays, canPlanFor, computeLedger, dayKey, endOfDay, isDone, isFailed, isValidLongDeadline, Kind,
+  addDays, canPlanFor, circleOf, classStats, computeLedger, dayKey, dday, inRound, roundStart, SUBJECTS, endOfDay, isDone, isFailed, isValidLongDeadline, Kind,
   outcome, personCheckedBy, streak, Todo, verifierFor,
 } from '../logic/rules';
 import { AccountActions } from '../components/AccountActions';
@@ -11,6 +11,7 @@ import { PalettePicker } from '../components/PalettePicker';
 import { Avatar, dayLabel, Handle, errText, formatAmount, nameOf, penaltyText, RulesList, TodoRow } from '../ui';
 import { locale, t as tr, tn } from '../i18n';
 import { LangPicker } from '../components/LangPicker';
+import { CircleView } from '../components/CircleView';
 
 export interface TabProps {
   g: Group;
@@ -43,12 +44,101 @@ function BigDate({ now }: { now: number }) {
   );
 }
 
+function shortDay(key: string) {
+  return new Date(key + 'T12:00').toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
+}
+
+/** Class: the exam countdown. The teacher can set the next exam (a new 14-day round). */
+function ExamCard({ g, me, now }: { g: Group; me: string; now: number }) {
+  const isTeacher = g.teacherId === me;
+  const today = dayKey(new Date(now));
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState('');
+  const [day, setDay] = useState(addDays(today, 14));
+  const [error, setError] = useState('');
+  const e = g.exam;
+  const over = !!e && e.day < today;
+  async function save(ev: FormEvent) {
+    ev.preventDefault();
+    setError('');
+    try { await setExam(g.id, { name: name.trim(), day }); setEditing(false); } catch (err) { setError(errText(err)); }
+  }
+  return (
+    <section className="card">
+      {e ? (
+        <div className="dday">
+          <span className="n">{over ? tr('Done') : dday(e.day, now)}</span>
+          <span className="grow">
+            <span className="strong">{e.name}</span>
+            <span className="muted small"> · {shortDay(e.day)}</span>
+            <div className="muted small">{tr('This round: {from} – {to}', { from: shortDay(roundStart(e.day)), to: shortDay(e.day) })}</div>
+          </span>
+        </div>
+      ) : <p className="muted small">{tr('No exam set yet.')}</p>}
+      {over && !isTeacher && <p className="muted small">{tr('The exam is over. Your teacher sets the next one.')}</p>}
+      {isTeacher && !editing && (
+        <button className="btn block" style={{ marginTop: 12 }} onClick={() => { setName(''); setEditing(true); }}>
+          {over || !e ? tr('Set the next exam') : tr('Change the exam')}
+        </button>
+      )}
+      {isTeacher && editing && (
+        <form className="stack" style={{ marginTop: 12 }} onSubmit={save}>
+          <label>{tr('Exam name')}<input value={name} required maxLength={40} placeholder={tr('e.g. Midterm')} onChange={(ev) => setName(ev.target.value)} /></label>
+          <label>{tr('Exam date')}<input type="date" value={day} min={today} onChange={(ev) => setDay(ev.target.value)} /></label>
+          <p className="muted small">{tr('Points start again from 14 days before this exam.')}</p>
+          {error && <p className="error">{error}</p>}
+          <div className="two">
+            <button type="button" className="btn" onClick={() => setEditing(false)}>{tr('Cancel')}</button>
+            <button className="btn primary" disabled={!name.trim()}>{tr('Save')}</button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+/** Teacher: one line per student, today and this round. */
+function ClassTable({ g, todos, now }: { g: Group; todos: Todo[]; now: number }) {
+  const rows = classStats(todos, circleOf(g.members, g.teacherId), now, g.exam?.day);
+  return (
+    <section className="card">
+      <h3>{tr('Class today')}</h3>
+      <table className="class-table">
+        <thead>
+          <tr><th>{tr('Student')}</th><th className="num">{tr('Planned')}</th><th className="num">{tr('Sent')}</th><th className="num">{tr('Done')}</th><th className="num">{tr('Points')}</th><th className="num">{tr('Missed')}</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.uid}>
+              <td>{nameOf(g, r.uid)}</td>
+              <td className="num">{r.todayPlanned}</td>
+              <td className="num">{r.todaySent}</td>
+              <td className="num">{r.todayDone}</td>
+              <td className="num">{r.points}</td>
+              <td className="num">{r.missed}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 export function HomeTab({ g, me, todos, now, open }: TabProps) {
   const today = dayKey(new Date(now));
-  const order = g.members;
+  const order = circleOf(g.members, g.teacherId);
+  const isClass = g.mode === 'class';
   return (
     <div className="page">
       <BigDate now={now} />
+      {isClass && <ExamCard g={g} me={me} now={now} />}
+      {isClass && g.teacherId === me && <ClassTable g={g} todos={todos} now={now} />}
+      {order.length > 1 && (
+        <section className="card">
+          <h3>{tr('Who checks whom')}</h3>
+          <CircleView g={g} order={order} me={me} />
+        </section>
+      )}
       {order.map((uid) => {
         const list = relevantToday(todos, uid, today, now);
         const done = list.filter((t) => isDone(outcome(t, now))).length;
@@ -90,6 +180,9 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
   const [kind, setKind] = useState<Kind>('daily');
   const [day, setDay] = useState<string>(canToday ? today : tomorrow);
   const [longDay, setLongDay] = useState(addDays(today, 7));
+  const isClass = g.mode === 'class';
+  const [subject, setSubject] = useState<string>(SUBJECTS[0]);
+  const order = circleOf(g.members, g.teacherId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -120,7 +213,7 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
     setTitle('');
     try {
       const d = kind === 'daily' ? effectiveDay : longDay;
-      await addTodo(g, me, text, kind, d, endOfDay(d));
+      await addTodo(g, me, text, kind, d, endOfDay(d), isClass ? subject : undefined);
     } catch (err) {
       setTitle(text);
       setError(errText(err));
@@ -133,7 +226,14 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
     <div className="page">
       <form className="card stack" onSubmit={add}>
         <h3>{tr('Plan a to-do')}</h3>
-        <input placeholder={tr('e.g. Run 5 km')} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required />
+        {isClass && (
+          <label>{tr('Subject')}
+            <select value={subject} onChange={(e) => setSubject(e.target.value)}>
+              {SUBJECTS.map((s) => <option key={s} value={s}>{tr(s)}</option>)}
+            </select>
+          </label>
+        )}
+        <input placeholder={tr('e.g. Math: 10 pages of the study guide')} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required />
         <div className="seg">
           <button type="button" className={kind === 'daily' ? 'on' : ''} onClick={() => setKind('daily')}>{tr('Daily')}</button>
           <button type="button" className={kind === 'long' ? 'on' : ''} onClick={() => setKind('long')}>{tr('Long-term')}</button>
@@ -152,7 +252,7 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
         )}
         <p className="muted small">
           {kind === 'daily' ? tr('Proof due by midnight of that day.') : tr('Proof due by the end of the deadline day.')}{' '}
-          {tr('Checked by {name}.', { name: nameOf(g, verifierFor(g.members, me)) })} {tr('You can delete a to-do only in the first 10 minutes.')}
+          {tr('Checked by {name}.', { name: nameOf(g, verifierFor(order, me)) })} {tr('You can delete a to-do only in the first 10 minutes.')}
         </p>
         {error && <p className="error">{error}</p>}
         <button className="btn primary block" disabled={busy || !title.trim()}>{tr('Add')}</button>
@@ -185,7 +285,7 @@ function List({ title, items, now, open, empty, showDay, today }: {
 // ---------------- Check: the person I verify ----------------
 
 export function CheckTab({ g, me, todos, now, open }: TabProps) {
-  const target = personCheckedBy(g.members, me);
+  const target = personCheckedBy(circleOf(g.members, g.teacherId), me);
   const mineToCheck = todos.filter((t) => t.verifierId === me);
   const waiting = mineToCheck.filter((t) => outcome(t, now) === 'waiting').sort((a, b) => (a.submittedAt ?? 0) - (b.submittedAt ?? 0));
   const recent = mineToCheck
@@ -319,10 +419,9 @@ export function MeTab({ g, me, user, todos, now }: TabProps & { user: User }) {
       </section>
       <section className="card">
         <h3>{g.name}</h3>
+        {g.teacherId && <p className="small">{tr('Teacher: {name}', { name: nameOf(g, g.teacherId) })}</p>}
         <p className="muted small">{tr('The circle (each person is checked by the one before; the first by the last):')}</p>
-        <ol className="circle">
-          {g.members.map((m) => <li key={m}>{nameOf(g, m)}{m === me && <span className="muted"> {tr('(you)')}</span>}</li>)}
-        </ol>
+        <CircleView g={g} order={circleOf(g.members, g.teacherId)} me={me} />
       </section>
       <section className="card">
         <h3>{tr('Language')}</h3>
@@ -342,6 +441,55 @@ export function MeTab({ g, me, user, todos, now }: TabProps & { user: User }) {
       </section>
       <AccountActions user={user} groupId={g.id} />
       <LegalLinks className="center" />
+    </div>
+  );
+}
+
+// ---------------- Points (class) ----------------
+
+export function PointsTab({ g, me, todos, now }: TabProps) {
+  const rows = classStats(todos, circleOf(g.members, g.teacherId), now, g.exam?.day);
+  const today = dayKey(new Date(now));
+  const recent = todos
+    .filter((t) => inRound(t, g.exam?.day) && (isDone(outcome(t, now)) || isFailed(outcome(t, now))))
+    .sort((a, b) => b.deadline - a.deadline)
+    .slice(0, 20);
+  return (
+    <div className="page">
+      <section className="card">
+        <h3>{tr('Points')}{g.exam && <span className="muted small"> · {g.exam.name}</span>}</h3>
+        <p className="muted small">{tr('Each approved to-do earns 1 point. Missed or failed to-dos are recorded. Your teacher sees both.')}</p>
+        <ul className="members">
+          {rows.map((r, i) => (
+            <li key={r.uid}>
+              <span className="muted small" style={{ width: 22 }}>{i + 1}</span>
+              <Avatar name={nameOf(g, r.uid)} size={32} />
+              <span className="grow">{nameOf(g, r.uid)}{r.uid === me && <span className="muted"> {tr('(you)')}</span>}
+                {r.missed > 0 && <span className="muted small"> · {tr('{n} missed', { n: r.missed })}</span>}</span>
+              <span className="strong">{r.points}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {recent.length > 0 && (
+        <section className="card">
+          <h3>{tr('Recent')}</h3>
+          <div className="rows">
+            {recent.map((t) => {
+              const ok = isDone(outcome(t, now));
+              return (
+                <div className={`row static o-${ok ? 'approved' : 'missed'}`} key={t.id}>
+                  <span className="row-main">
+                    <span className="row-title">{nameOf(g, t.ownerId)} · {t.subject && <span className="subject">{tr(t.subject)}</span>}{t.title}</span>
+                    <span className="row-sub"><span>{dayLabel(t.day, today)}</span></span>
+                  </span>
+                  <span className="strong">{ok ? '+1' : '0'}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

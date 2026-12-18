@@ -288,3 +288,61 @@ describe('usernames', () => {
     await assertSucceeds(db('b').doc(`groups/${G}`).update({ members: FV.arrayUnion('b'), 'memberNames.b': 'Ben', 'memberHandles.b': 'ben' }));
   });
 });
+
+describe('class mode', () => {
+  const classRules = { penaltyAmount: 0, penaltyUnit: '', penaltyText: '', planByHour: 10 };
+  const exam = { name: 'Midterm', day: '2026-12-31' };
+  async function createClass() {
+    const t = db('t');
+    const batch = t.batch();
+    batch.set(t.doc(`groups/${G}`), {
+      name: '3-2', ownerId: 't', inviteCode: 'CLS234', members: ['t'], memberNames: { t: 'Teacher' },
+      status: 'forming', rules: classRules, signatures: {}, mode: 'class', teacherId: 't', exam, createdAt: now(),
+    });
+    batch.set(t.doc('inviteCodes/CLS234'), { groupId: G, createdBy: 't' });
+    await batch.commit();
+  }
+  async function activeClass() {
+    await createClass();
+    for (const u of ['a', 'b']) await join(u);
+    for (const u of ['t', 'a', 'b']) await sign(u);
+    await db('t').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: { a: 'b', b: 'a' } });
+  }
+
+  it('only the creator can be the teacher', async () => {
+    await assertFails(db('a').doc(`groups/${G}`).set({
+      name: '3-2', ownerId: 'a', inviteCode: 'CLS234', members: ['a'], memberNames: { a: 'A' },
+      status: 'forming', rules: classRules, signatures: {}, mode: 'class', teacherId: 't', createdAt: now(),
+    }));
+    await assertSucceeds(createClass());
+  });
+
+  it('starts with the teacher outside the circle', async () => {
+    await createClass();
+    for (const u of ['a', 'b']) await join(u);
+    for (const u of ['t', 'a', 'b']) await sign(u);
+    // a circle that includes the teacher is wrong
+    await assertFails(db('t').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: { t: 'b', a: 't', b: 'a' } }));
+    await assertSucceeds(db('t').doc(`groups/${G}`).update({ status: 'active', startedAt: now(), verifierOf: { a: 'b', b: 'a' } }));
+  });
+
+  it('the teacher sets the next exam; students cannot', async () => {
+    await activeClass();
+    await assertSucceeds(db('t').doc(`groups/${G}`).update({ exam: { name: 'Final', day: '2027-02-10' } }));
+    await assertFails(db('a').doc(`groups/${G}`).update({ exam: { name: 'None', day: '2027-09-10' } }));
+    await assertFails(db('t').doc(`groups/${G}`).update({ exam: { name: 'Final', day: 'soon' } }));
+  });
+
+  it('students plan to-dos with a subject; the teacher reads them but cannot plan', async () => {
+    await activeClass();
+    await assertSucceeds(db('a').doc(`groups/${G}/todos/x`).set({ ...todoData('a', 'b'), subject: 'Math' }));
+    await assertSucceeds(db('t').doc(`groups/${G}/todos/x`).get());
+    await assertFails(db('t').doc(`groups/${G}/todos/y`).set(todoData('t', 'a')));
+  });
+
+  it('no money ledger in a class', async () => {
+    await activeClass();
+    await db('b').doc(`groups/${G}/todos/x`).set(todoData('b', 'a'));
+    await assertFails(db('a').doc(`groups/${G}/settlements/x`).set({ debtorId: 'b', confirmedBy: 'a', at: now() }));
+  });
+});

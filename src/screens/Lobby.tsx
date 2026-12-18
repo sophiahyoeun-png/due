@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { Group, GroupRules, leaveGroup, saveRules, signRules, startGroup } from '../data';
+import { Exam, Group, GroupRules, leaveGroup, saveRules, signRules, startGroup } from '../data';
 import { AccountActions } from '../components/AccountActions';
-import { canStartGroup, MAX_MEMBERS, MIN_MEMBERS } from '../logic/rules';
+import { addDays, canStartGroup, circleOf, dayKey, MAX_MEMBERS, MIN_MEMBERS } from '../logic/rules';
+import { CircleView } from '../components/CircleView';
 import { Avatar, errText, Handle, nameOf, RulesList } from '../ui';
 import { inviteLink } from '../invite';
 import { RulesWalkthrough } from '../components/RulesWalkthrough';
@@ -16,9 +17,13 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const isClass = g.mode === 'class';
+  const isTeacher = !!g.teacherId && g.teacherId === me;
+  const circle = circleOf(g.members, g.teacherId);
+  const [exam, setExamState] = useState<Exam>(g.exam ?? { name: '', day: addDays(dayKey(new Date()), 14) });
 
   useEffect(() => {
-    if (!editing) { setName(g.name); setRules(g.rules); }
+    if (!editing) { setName(g.name); setRules(g.rules); if (g.exam) setExamState(g.exam); }
   }, [g, editing]);
 
   async function run(fn: () => Promise<unknown>) {
@@ -28,7 +33,7 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
   }
 
   const signedCount = g.members.filter((m) => g.signatures[m]).length;
-  const ready = canStartGroup(g.members, g.signatures);
+  const ready = canStartGroup(g.members, g.signatures, g.teacherId);
 
   return (
     <div className="page narrow">
@@ -64,13 +69,14 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
       </div>
 
       <div className="card">
-        <h3>{t('Members')} · {g.members.length}/{MAX_MEMBERS}</h3>
+        <h3>{isClass ? t('Students') : t('Members')} · {circle.length}/{MAX_MEMBERS}</h3>
         <p className="muted small">{t('This order is the circle: each person is checked by the one above them (the first by the last).')}</p>
+        {circle.length > 1 && <CircleView g={g} order={circle} me={me} />}
         <ul className="members">
           {g.members.map((m) => (
             <li key={m}>
               <Avatar name={nameOf(g, m)} size={32} />
-              <span className="grow">{nameOf(g, m)}<Handle g={g} uid={m} />{m === g.ownerId && <span className="muted small"> · {t('owner')}</span>}</span>
+              <span className="grow">{nameOf(g, m)}<Handle g={g} uid={m} />{m === g.teacherId ? <span className="muted small"> · {t('teacher')}</span> : m === g.ownerId && <span className="muted small"> · {t('owner')}</span>}</span>
               <span className={g.signatures[m] ? 'chip good' : 'chip'}>{g.signatures[m] ? t('Signed') : t('Not signed')}</span>
             </li>
           ))}
@@ -82,7 +88,14 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
           <h3>{t('Edit rules')}</h3>
         {editing && (
           <div className="stack">
-            <label>{t('Group name')}<input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
+            <label>{isClass ? t('Class name') : t('Group name')}<input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
+            {isClass && (
+              <div className="two">
+                <label>{t('Exam name')}<input value={exam.name} maxLength={40} placeholder={t('e.g. Midterm')} onChange={(e) => setExamState({ ...exam, name: e.target.value })} /></label>
+                <label>{t('Exam date')}<input type="date" value={exam.day} onChange={(e) => setExamState({ ...exam, day: e.target.value })} /></label>
+              </div>
+            )}
+            {!isClass && <>
             <div className="two">
               <label>{t('Penalty per miss')}
                 <input type="number" min={0} inputMode="decimal" value={rules.penaltyAmount}
@@ -96,6 +109,7 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
             <label>{t('What happens with it')}
               <textarea value={rules.penaltyText} maxLength={300} onChange={(e) => setRules({ ...rules, penaltyText: e.target.value })} />
             </label>
+            </>}
             <label>{t("Plan today's to-dos before")}
               <select value={rules.planByHour} onChange={(e) => setRules({ ...rules, planByHour: Number(e.target.value) })}>
                 {Array.from({ length: 10 }, (_, i) => i + 5).map((h) => <option key={h} value={h}>{h}:00</option>)}
@@ -105,12 +119,22 @@ export function Lobby({ g, me, user }: { g: Group; me: string; user: User }) {
             <div className="two">
               <button className="btn" onClick={() => setEditing(false)}>{t('Cancel')}</button>
               <button className="btn primary" disabled={busy || !name.trim()}
-                onClick={() => run(async () => { await saveRules(g.id, name.trim(), rules); setEditing(false); })}>
+                onClick={() => run(async () => { await saveRules(g.id, name.trim(), rules, isClass ? (exam.name.trim() ? { name: exam.name.trim(), day: exam.day } : null) : undefined); setEditing(false); })}>
                 {t('Save')}
               </button>
             </div>
           </div>
         )}
+        </div>
+      ) : !g.signatures[me] && isTeacher ? (
+        <div className="card">
+          <div className="row-between">
+            <h3>{t('Rules')}</h3>
+            <button className="link" onClick={() => setEditing(true)}>{t('Edit')}</button>
+          </div>
+          <p className="muted small">{t('You are the teacher. You see everyone and do not plan to-dos yourself. Students check each other in the circle.')}</p>
+          <RulesList g={g} />
+          <button className="btn primary block" disabled={busy} onClick={() => run(() => signRules(g.id, me))}>{t('Agree and sign')}</button>
         </div>
       ) : !g.signatures[me] ? (
         <>

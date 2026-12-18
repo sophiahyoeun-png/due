@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Security rules for "Due".
+// Security rules for "solid-arity".
 // The same timing rules as src/logic/rules.ts are enforced here with the server clock:
 //  - proof only before the deadline (or within 6h after a first rejection)
 //  - verifier can decide only within 24h of a submit (after that it counts as auto-approved)
@@ -75,6 +75,17 @@ service cloud.firestore {
         && r.planByHour is int && r.planByHour >= 5 && r.planByHour <= 14;
     }
 
+    // Class mode: an exam name and day (YYYY-MM-DD).
+    function validExam(e) {
+      return e.keys().hasOnly(['name', 'day']) && isStr(e.name, 0, 40) && isStr(e.day, 10, 10);
+    }
+    // Who is in the checking circle: everyone except a class's teacher, who only watches.
+    function circle(d) {
+      return d.get('teacherId', null) == null ? d.members : d.members.removeAll([d.teacherId]);
+    }
+    // A class has room for 30 students plus the teacher.
+    function maxMembers(d) { return d.get('teacherId', null) == null ? 30 : 31; }
+
     // verifierOf[m[i]] must be m[i-1], and the first one is checked by the last one.
     function circleOk(m, v) {
       let n = m.size();
@@ -116,7 +127,8 @@ service cloud.firestore {
 
       allow create: if verified()
         && request.resource.data.keys().hasOnly(
-             ['name', 'ownerId', 'inviteCode', 'members', 'memberNames', 'memberHandles', 'status', 'rules', 'signatures', 'createdAt'])
+             ['name', 'ownerId', 'inviteCode', 'members', 'memberNames', 'memberHandles', 'status', 'rules', 'signatures', 'createdAt',
+              'mode', 'teacherId', 'exam'])
         && request.resource.data.ownerId == me()
         && request.resource.data.members == [me()]
         && request.resource.data.memberNames.keys().hasOnly([me()])
@@ -129,16 +141,29 @@ service cloud.firestore {
         && isStr(request.resource.data.name, 1, 40)
         && isStr(request.resource.data.inviteCode, 6, 6)
         && request.resource.data.createdAt == request.time
-        && validRules(request.resource.data.rules);
+        && validRules(request.resource.data.rules)
+        // a class is made by its teacher; a friend group has no teacher
+        && request.resource.data.get('mode', 'friends') in ['friends', 'class']
+        && (request.resource.data.get('mode', 'friends') == 'class'
+              ? request.resource.data.get('teacherId', null) == me()
+              : !('teacherId' in request.resource.data))
+        && (!('exam' in request.resource.data) || validExam(request.resource.data.exam));
 
       // 1) Owner edits name/rules while forming. Any change wipes all signatures.
       allow update: if verified()
         && resource.data.status == 'forming'
         && me() == resource.data.ownerId
-        && changedOnly(['name', 'rules', 'signatures'])
+        && changedOnly(['name', 'rules', 'signatures', 'exam'])
         && request.resource.data.signatures == {}
         && isStr(request.resource.data.name, 1, 40)
-        && validRules(request.resource.data.rules);
+        && validRules(request.resource.data.rules)
+        && (!('exam' in request.resource.data) || validExam(request.resource.data.exam));
+
+      // 1b) Class: the teacher sets the next exam at any time (a new 14-day round).
+      allow update: if verified()
+        && resource.data.get('teacherId', null) == me()
+        && changedOnly(['exam'])
+        && validExam(request.resource.data.exam);
 
       // 2) A member signs the rules (only their own signature, only "true").
       allow update: if verified()
@@ -152,7 +177,7 @@ service cloud.firestore {
       allow update: if verified()
         && resource.data.status == 'forming'
         && !(me() in resource.data.members)
-        && resource.data.members.size() < 30
+        && resource.data.members.size() < maxMembers(resource.data)
         && request.resource.data.members == resource.data.members.concat([me()])
         && changedOnly(['members', 'memberNames', 'memberHandles'])
         && request.resource.data.memberNames.diff(resource.data.memberNames).affectedKeys().hasOnly([me()])
@@ -161,16 +186,16 @@ service cloud.firestore {
         && (!(me() in request.resource.data.get('memberHandles', {}))
             || myHandle(request.resource.data.memberHandles[me()]));
 
-      // 4) Owner starts the group: 2-30 members, everyone signed, rules locked from now on.
+      // 4) Owner starts the group: 2-30 in the circle, everyone signed, rules locked from now on.
       allow update: if verified()
         && resource.data.status == 'forming'
         && me() == resource.data.ownerId
-        && resource.data.members.size() >= 2 && resource.data.members.size() <= 30
+        && circle(resource.data).size() >= 2 && circle(resource.data).size() <= 30
         && resource.data.signatures.keys().hasAll(resource.data.members)
         && changedOnly(['status', 'startedAt', 'verifierOf'])
         && request.resource.data.status == 'active'
         && request.resource.data.startedAt == request.time
-        && circleOk(resource.data.members, request.resource.data.verifierOf);
+        && circleOk(circle(resource.data), request.resource.data.verifierOf);
 
       // 5) Leave (used by "delete my account"). The circle closes up without you.
       allow update: if verified()
@@ -185,7 +210,7 @@ service cloud.firestore {
         && request.resource.data.ownerId ==
              (resource.data.ownerId == me() ? request.resource.data.members[0] : resource.data.ownerId)
         && (resource.data.status == 'forming'
-            || circleOk(request.resource.data.members, request.resource.data.verifierOf));
+            || circleOk(circle(request.resource.data), request.resource.data.verifierOf));
 
       // Delete: owner while forming, or the last member.
       allow delete: if verified()
@@ -201,7 +226,8 @@ service cloud.firestore {
         allow create: if isMember(gid)
           && group(gid).status == 'active'
           && request.resource.data.keys().hasOnly(
-               ['ownerId', 'verifierId', 'title', 'kind', 'day', 'deadline', 'status', 'round', 'photoCount', 'createdAt'])
+               ['ownerId', 'verifierId', 'title', 'kind', 'day', 'deadline', 'status', 'round', 'photoCount', 'createdAt', 'subject'])
+          && (!('subject' in request.resource.data) || isStr(request.resource.data.subject, 1, 20))
           && request.resource.data.ownerId == me()
           && request.resource.data.verifierId == group(gid).verifierOf[me()]
           && isStr(request.resource.data.title, 1, 120)
@@ -298,6 +324,7 @@ service cloud.firestore {
       match /settlements/{tid} {
         allow read: if isMember(gid);
         allow create: if isMember(gid)
+          && group(gid).get('mode', 'friends') == 'friends'
           && request.resource.data.keys().hasOnly(['debtorId', 'confirmedBy', 'at'])
           && request.resource.data.confirmedBy == me()
           && request.resource.data.debtorId != me()

@@ -82,7 +82,7 @@ export function TodoRow({ t, now, onOpen, sub }: { t: Todo; now: number; onOpen:
     <button className={`row o-${o}`} onClick={onOpen}>
       <span className={`dot ${isDone(o) ? 'good' : isFailed(o) ? 'bad' : ''}`} />
       <span className="row-main">
-        <span className="row-title">{t.title}</span>
+        <span className="row-title">{t.subject && <span className="subject">{tr(t.subject)}</span>}{t.title}</span>
         <span className="row-sub">
           {sub}
           {t.kind === 'long' && <span>{tr('Long-term · due {date}', { date: parseDayKey(t.day).toLocaleDateString(locale(), { month: 'short', day: 'numeric' }) })}</span>}
@@ -123,7 +123,9 @@ export function RulesList({ g }: { g: Group }) {
       <li>{tr('The person before you in the circle checks your proof.')}</li>
       <li>{tr('Rejected? You get one resubmit within 6 hours.')}</li>
       <li>{tr('No answer from your checker in 24 hours means approved.')}</li>
-      <li>{tn('Missed or failed = {amount} per to-do.', { amount: <b>{penaltyText(r)}</b> })} {r.penaltyText}</li>
+      {g.mode === 'class'
+        ? <li>{tr('Each approved to-do earns 1 point. Missed or failed to-dos are recorded. Your teacher sees both.')}</li>
+        : <li>{tn('Missed or failed = {amount} per to-do.', { amount: <b>{penaltyText(r)}</b> })} {r.penaltyText}</li>}
     </ol>
   );
 }

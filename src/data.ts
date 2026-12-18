@@ -10,7 +10,7 @@ import {
   sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile, User,
 } from 'firebase/auth';
 import { auth, db } from './firebase';
-import { Kind, makeInviteCode, Todo, verifierMap } from './logic/rules';
+import { circleOf, Kind, makeInviteCode, Todo, verifierMap } from './logic/rules';
 import { DnsAnswer, mailVerdict, normUsername, signupProblem, TERMS_VERSION, usernameProblem } from './logic/signup';
 
 export interface GroupRules {
@@ -33,6 +33,15 @@ export interface Group {
   signatures: Record<string, boolean>;
   verifierOf?: Record<string, string>;
   startedAt?: number | null;
+  /** 'class': made by a teacher for exam prep. The teacher watches; students check each other. */
+  mode: 'friends' | 'class';
+  teacherId?: string | null;
+  exam?: Exam | null;
+}
+
+export interface Exam {
+  name: string;
+  day: string; // 'YYYY-MM-DD'
 }
 
 export interface Photo {
@@ -76,6 +85,7 @@ export function toTodo(id: string, d: DocumentData): Todo {
     submittedAt: ms(d.submittedAt),
     decidedAt: ms(d.decidedAt),
     reason: d.reason ?? '',
+    subject: d.subject ?? undefined,
   };
 }
 
@@ -93,6 +103,9 @@ export function toGroup(id: string, d: DocumentData): Group {
     signatures: d.signatures ?? {},
     verifierOf: d.verifierOf,
     startedAt: ms(d.startedAt),
+    mode: d.mode === 'class' ? 'class' : 'friends',
+    teacherId: d.teacherId ?? null,
+    exam: d.exam ?? null,
   };
 }
 
@@ -231,7 +244,10 @@ export async function acceptTerms(user: User, name: string, rawUsername: string,
 
 // ---------- group ----------
 
-export async function createGroup(user: User, myName: string, groupName: string, myHandle?: string) {
+/** Class mode: no money. Missed to-dos are only counted. */
+export const CLASS_RULES: GroupRules = { penaltyAmount: 0, penaltyUnit: '', penaltyText: '', planByHour: 10 };
+
+export async function createGroup(user: User, myName: string, groupName: string, myHandle?: string, klass?: { exam: Exam | null }) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = makeInviteCode();
     const gref = doc(collection(db, 'groups'));
@@ -244,8 +260,9 @@ export async function createGroup(user: User, myName: string, groupName: string,
       memberNames: { [user.uid]: myName },
       ...(myHandle ? { memberHandles: { [user.uid]: myHandle } } : {}),
       status: 'forming',
-      rules: DEFAULT_RULES,
+      rules: klass ? CLASS_RULES : DEFAULT_RULES,
       signatures: {},
+      ...(klass ? { mode: 'class', teacherId: user.uid, ...(klass.exam ? { exam: klass.exam } : {}) } : {}),
       createdAt: serverTimestamp(),
     });
     batch.set(doc(db, 'inviteCodes', code), { groupId: gref.id, createdBy: user.uid });
@@ -276,9 +293,14 @@ export async function joinGroup(user: User, myName: string, rawCode: string, myH
   await updateDoc(doc(db, 'users', user.uid), { groupId });
 }
 
-export async function saveRules(groupId: string, name: string, rules: GroupRules) {
+export async function saveRules(groupId: string, name: string, rules: GroupRules, exam?: Exam | null) {
   // Changing the rules wipes every signature: everyone signs again.
-  await updateDoc(doc(db, 'groups', groupId), { name, rules, signatures: {} });
+  await updateDoc(doc(db, 'groups', groupId), { name, rules, signatures: {}, ...(exam !== undefined ? { exam: exam ?? deleteField() } : {}) });
+}
+
+/** Class: the teacher sets the next exam, which starts a new 14-day round. */
+export async function setExam(groupId: string, exam: Exam) {
+  await updateDoc(doc(db, 'groups', groupId), { exam });
 }
 
 export async function signRules(groupId: string, uid: string) {
@@ -289,7 +311,7 @@ export async function startGroup(g: Group) {
   await updateDoc(doc(db, 'groups', g.id), {
     status: 'active',
     startedAt: serverTimestamp(),
-    verifierOf: verifierMap(g.members),
+    verifierOf: verifierMap(circleOf(g.members, g.teacherId)),
   });
 }
 
@@ -298,7 +320,7 @@ export async function startGroup(g: Group) {
 const todosCol = (gid: string) => collection(db, 'groups', gid, 'todos');
 const photosCol = (gid: string, tid: string) => collection(db, 'groups', gid, 'todos', tid, 'photos');
 
-export async function addTodo(g: Group, uid: string, title: string, kind: Kind, day: string, deadline: number) {
+export async function addTodo(g: Group, uid: string, title: string, kind: Kind, day: string, deadline: number, subject?: string) {
   await setDoc(doc(todosCol(g.id)), {
     ownerId: uid,
     verifierId: g.verifierOf![uid],
@@ -310,6 +332,7 @@ export async function addTodo(g: Group, uid: string, title: string, kind: Kind, 
     round: 1,
     photoCount: 0,
     createdAt: serverTimestamp(),
+    ...(subject ? { subject } : {}),
   });
 }
 
@@ -394,7 +417,7 @@ export async function leaveGroup(uid: string, groupId: string) {
         [`signatures.${uid}`]: deleteField(),
       };
       if (g.ownerId === uid) update.ownerId = rest[0];
-      if (g.status === 'active') update.verifierOf = verifierMap(rest);
+      if (g.status === 'active') update.verifierOf = verifierMap(circleOf(rest, g.teacherId));
       await updateDoc(gsnap.ref, update);
     }
     for (const m of mine) {

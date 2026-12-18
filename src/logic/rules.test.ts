@@ -3,7 +3,7 @@ import {
   AUTO_APPROVE_MS, GRACE_MS, HOUR, MAX_PHOTO_CHARS, Todo,
   addDays, canDecide, canDelete, canPlanFor, canStartGroup, canSubmit, computeLedger, currentRound,
   dayKey, endOfDay, isValidLongDeadline, makeInviteCode, nextDeadline, outcome, personCheckedBy,
-  photoTooBig, streak, verifierFor, verifierMap,
+  photoTooBig, streak, verifierFor, verifierMap, circleOf, dday, roundStart, inRound, classStats,
 } from './rules';
 
 const at = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min).getTime();
@@ -205,5 +205,49 @@ describe('streak', () => {
 describe('invite code', () => {
   it('is 6 easy-to-read characters', () => {
     expect(makeInviteCode()).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+  });
+});
+
+describe('class mode', () => {
+  it('the teacher is not in the circle', () => {
+    expect(circleOf(['t', 'a', 'b'], 't')).toEqual(['a', 'b']);
+    expect(circleOf(['a', 'b'], undefined)).toEqual(['a', 'b']);
+  });
+
+  it('a class starts with 2 students plus the teacher, everyone signed', () => {
+    const all = { t: true, a: true, b: true };
+    expect(canStartGroup(['t', 'a', 'b'], all, 't')).toBe(true);
+    expect(canStartGroup(['t', 'a'], { t: true, a: true }, 't')).toBe(false);
+    expect(canStartGroup(['t', 'a', 'b'], { a: true, b: true }, 't')).toBe(false);
+  });
+
+  it('counts down to the exam', () => {
+    expect(dday('2026-12-31', at(2026, 12, 17, 23))).toBe('D-14');
+    expect(dday('2026-12-17', at(2026, 12, 17, 9))).toBe('D-Day');
+    expect(dday('2026-12-15', at(2026, 12, 17, 9))).toBe('D+2');
+  });
+
+  it('a round runs from D-14 to D-Day', () => {
+    expect(roundStart('2026-12-31')).toBe('2026-12-17');
+    expect(inRound(todo({ day: '2026-12-16' }), '2026-12-31')).toBe(false);
+    expect(inRound(todo({ day: '2026-12-17' }), '2026-12-31')).toBe(true);
+    expect(inRound(todo({ day: '2027-01-01' }), '2026-12-31')).toBe(false);
+    expect(inRound(todo({ day: '2020-01-01' }), null)).toBe(true);
+  });
+
+  it('points: approved to-dos in this round, best first', () => {
+    const now = at(2026, 12, 20, 12);
+    const todos = [
+      todo({ id: '1', ownerId: 'a', day: '2026-12-19', status: 'approved' }),
+      todo({ id: '2', ownerId: 'b', day: '2026-12-19', status: 'approved' }),
+      todo({ id: '3', ownerId: 'b', day: '2026-12-18', status: 'approved' }),
+      todo({ id: '4', ownerId: 'a', day: '2026-12-19', status: 'planned' }), // missed
+      todo({ id: '5', ownerId: 'b', day: '2026-12-01', status: 'approved' }), // last round
+      todo({ id: '6', ownerId: 'a', day: '2026-12-20', status: 'planned', deadline: endOfDay('2026-12-20') }),
+    ];
+    const s = classStats(todos, ['a', 'b'], now, '2026-12-31');
+    expect(s.map((r) => [r.uid, r.points, r.missed])).toEqual([['b', 2, 0], ['a', 1, 1]]);
+    expect(s[1].todayPlanned).toBe(1);
+    expect(s[1].todaySent).toBe(0);
   });
 });

@@ -7,7 +7,7 @@ import { GroupSetup } from './screens/GroupSetup';
 import { Lobby } from './screens/Lobby';
 import { VerifyEmail } from './screens/VerifyEmail';
 import { Welcome } from './screens/Welcome';
-import { CheckTab, HomeTab, LedgerTab, MeTab, MineTab } from './screens/Tabs';
+import { CheckTab, HomeTab, LedgerTab, MeTab, MineTab, PointsTab } from './screens/Tabs';
 import { TodoSheet } from './components/TodoSheet';
 import { Icon } from './ui';
 import { t, useLang } from './i18n';
@@ -31,7 +31,7 @@ function Splash() {
   return <div className="splash"><h1 className="wordmark big">solid-arity</h1></div>;
 }
 
-type Tab = 'home' | 'mine' | 'check' | 'ledger' | 'me';
+type Tab = 'home' | 'mine' | 'check' | 'ledger' | 'points' | 'me';
 
 function SignedIn({ user }: { user: User }) {
   const userDoc = useUserDoc(user.uid);
@@ -56,11 +56,17 @@ function SignedIn({ user }: { user: User }) {
   const props = { g: group, me, todos, now, open: (t: { id: string }) => setOpenId(t.id) };
   const toCheck = todos.filter((t) => t.verifierId === me && outcome(t, now) === 'waiting').length;
 
-  const tabs: { id: Tab; icon: string; label: string; badge?: number }[] = [
-    { id: 'home', icon: 'home', label: t('Group') },
+  const isClass = group.mode === 'class';
+  const isTeacher = isClass && group.teacherId === me;
+  const tabs: { id: Tab; icon: string; label: string; badge?: number }[] = isTeacher ? [
+    { id: 'home', icon: 'home', label: t('Class') },
+    { id: 'points', icon: 'ledger', label: t('Points') },
+    { id: 'me', icon: 'user', label: t('Me') },
+  ] : [
+    { id: 'home', icon: 'home', label: isClass ? t('Class') : t('Group') },
     { id: 'mine', icon: 'list', label: t('My to-dos') },
     { id: 'check', icon: 'check', label: t('Check'), badge: toCheck },
-    { id: 'ledger', icon: 'ledger', label: t('Ledger') },
+    isClass ? { id: 'points', icon: 'ledger', label: t('Points') } : { id: 'ledger', icon: 'ledger', label: t('Ledger') },
     { id: 'me', icon: 'user', label: t('Me') },
   ];
 
@@ -83,6 +89,7 @@ function SignedIn({ user }: { user: User }) {
         {tab === 'home' && <HomeTab {...props} />}
         {tab === 'mine' && <MineTab {...props} />}
         {tab === 'check' && <CheckTab {...props} />}
+        {tab === 'points' && <PointsTab {...props} />}
         {tab === 'ledger' && <LedgerTab {...props} settled={settled} />}
         {tab === 'me' && <MeTab {...props} user={user} />}
       </main>
