@@ -8,6 +8,7 @@ import {
 } from '../logic/rules';
 import { shrinkPhoto } from '../photo';
 import { Avatar, Chip, errText, Icon, nameOf, timeLeft } from '../ui';
+import { locale, t as tr } from '../i18n';
 
 interface Props {
   g: Group;
@@ -60,7 +61,7 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
 
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
-    await run('Adding photos…', async () => {
+    await run(tr('Adding photos…'), async () => {
       for (const f of Array.from(files)) {
         const data = await shrinkPhoto(f);
         await addPhoto(g.id, t.id, me, data, round);
@@ -70,12 +71,12 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
   }
 
   async function onReport(p: Photo) {
-    const why = window.prompt('Report this photo as inappropriate. What is wrong? (optional)');
+    const why = window.prompt(tr('Report this photo as inappropriate. What is wrong? (optional)'));
     if (why === null) return;
-    await run('Reporting…', () => reportPhoto(g.id, t.id, p, me, why));
+    await run(tr('Reporting…'), () => reportPhoto(g.id, t.id, p, me, why));
     hide(p.id);
     setBig(null);
-    window.alert('Thanks. The report was sent, and this photo is now hidden for you.');
+    window.alert(tr('Thanks. The report was sent, and this photo is now hidden for you.'));
   }
 
   const rounds: (1 | 2)[] = t.round === 2 || t.status === 'rejected' ? [1, 2] : [1];
@@ -88,12 +89,12 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
           <div className="grow">
             <div className="strong">{nameOf(g, t.ownerId)}</div>
             <div className="muted small">
-              {t.kind === 'daily' ? 'Daily' : 'Long-term'} ·{' '}
-              {parseDayKey(t.day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · checked by{' '}
-              {nameOf(g, t.verifierId)}
+              {t.kind === 'daily' ? tr('Daily') : tr('Long-term')} ·{' '}
+              {parseDayKey(t.day).toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' })} ·{' '}
+              {tr('checked by {name}', { name: nameOf(g, t.verifierId) })}
             </div>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="x" /></button>
+          <button className="icon-btn" onClick={onClose} aria-label={tr('Close')}><Icon name="x" /></button>
         </div>
 
         <h2 className="sheet-title">{t.title}</h2>
@@ -101,9 +102,9 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
           <Chip t={t} now={now} />
           {nd && (
             <span className="muted small">
-              {o === 'open' && `Proof due in ${timeLeft(nd, now)}`}
-              {o === 'waiting' && `Auto-approves in ${timeLeft(nd, now)}`}
-              {o === 'can_resubmit' && `Resubmit within ${timeLeft(nd, now)}`}
+              {o === 'open' && tr('Proof due in {time}', { time: timeLeft(nd, now) })}
+              {o === 'waiting' && tr('Auto-approves in {time}', { time: timeLeft(nd, now) })}
+              {o === 'can_resubmit' && tr('Resubmit within {time}', { time: timeLeft(nd, now) })}
             </span>
           )}
         </div>
@@ -111,19 +112,19 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
           <p className="reason">“{t.reason}” — {nameOf(g, t.verifierId)}</p>
         )}
 
-        {photos === null && <p className="muted">Loading photos…</p>}
+        {photos === null && <p className="muted">{tr('Loading photos…')}</p>}
         {rounds.map((r) => {
           const list = (photos ?? []).filter((p) => p.round === r && !hidden.has(p.id));
           if (photos && list.length === 0 && !(editable && r === round)) return null;
           return (
             <div key={r}>
-              {rounds.length > 1 && <div className="section-label">{r === 1 ? 'First proof' : 'Resubmitted proof'}</div>}
+              {rounds.length > 1 && <div className="section-label">{r === 1 ? tr('First proof') : tr('Resubmitted proof')}</div>}
               <div className="photo-grid">
                 {list.map((p) => (
                   <div className="photo" key={p.id}>
-                    <img src={p.data} alt="Proof" onClick={() => setBig(p)} />
+                    <img src={p.data} alt={tr('Proof')} onClick={() => setBig(p)} />
                     {editable && r === round && (
-                      <button className="photo-x" aria-label="Remove photo" onClick={() => run('Removing…', () => removePhoto(g.id, t.id, p.id))}>
+                      <button className="photo-x" aria-label={tr('Remove photo')} onClick={() => run(tr('Removing…'), () => removePhoto(g.id, t.id, p.id))}>
                         <Icon name="x" size={16} />
                       </button>
                     )}
@@ -132,7 +133,7 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
                 {editable && r === round && (
                   <button className="photo add" onClick={pickPhotos} disabled={!!busy}>
                     <Icon name="camera" size={28} />
-                    <span>Add photos</span>
+                    <span>{tr('Add photos')}</span>
                   </button>
                 )}
               </div>
@@ -143,16 +144,16 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
 
         {notice && (
           <div className="card photo-notice">
-            <h3>Before your first photo</h3>
+            <h3>{tr('Before your first photo')}</h3>
             <ul>
-              <li>Only your group can see your photos.</li>
-              <li>We never sell them or use them for ads or AI.</li>
-              <li>Photos only, no videos. They're made smaller before upload.</li>
-              <li>Don't include other people without their permission.</li>
+              <li>{tr('Only your group can see your photos.')}</li>
+              <li>{tr('We never sell them or use them for ads or AI.')}</li>
+              <li>{tr("Photos only, no videos. They're made smaller before upload.")}</li>
+              <li>{tr("Don't include other people without their permission.")}</li>
             </ul>
             <div className="two">
-              <button className="btn" onClick={() => setNotice(false)}>Not now</button>
-              <button className="btn primary" onClick={agreePhotos}>OK, choose photos</button>
+              <button className="btn" onClick={() => setNotice(false)}>{tr('Not now')}</button>
+              <button className="btn primary" onClick={agreePhotos}>{tr('OK, choose photos')}</button>
             </div>
           </div>
         )}
@@ -163,33 +164,33 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
           <button
             className="btn primary block"
             disabled={!!busy || newPhotos.length === 0}
-            onClick={() => run('Sending…', () => submitProof(g.id, t, newPhotos.length))}
+            onClick={() => run(tr('Sending…'), () => submitProof(g.id, t, newPhotos.length))}
           >
-            {newPhotos.length === 0 ? 'Add at least one photo' : `Send ${newPhotos.length} photo${newPhotos.length > 1 ? 's' : ''} as proof`}
+            {newPhotos.length === 0 ? tr('Add at least one photo') : newPhotos.length === 1 ? tr('Send 1 photo as proof') : tr('Send {n} photos as proof', { n: newPhotos.length })}
           </button>
         )}
-        {editable && o === 'can_resubmit' && <p className="muted small center">This is your only resubmit.</p>}
+        {editable && o === 'can_resubmit' && <p className="muted small center">{tr('This is your only resubmit.')}</p>}
 
         {canDecide(t, me, now) && !rejecting && (
           <div className="two">
-            <button className="btn" disabled={!!busy} onClick={() => setRejecting(true)}>Reject</button>
-            <button className="btn primary" disabled={!!busy} onClick={() => run('Approving…', () => decide(g.id, t.id, true, ''))}>
-              Approve
+            <button className="btn" disabled={!!busy} onClick={() => setRejecting(true)}>{tr('Reject')}</button>
+            <button className="btn primary" disabled={!!busy} onClick={() => run(tr('Approving…'), () => decide(g.id, t.id, true, ''))}>
+              {tr('Approve')}
             </button>
           </div>
         )}
         {canDecide(t, me, now) && rejecting && (
           <div className="stack">
             <textarea
-              placeholder={t.round === 1 ? 'Why? (optional) — they get one resubmit within 6h' : 'Why? (optional) — this is final'}
+              placeholder={t.round === 1 ? tr('Why? (optional) — they get one resubmit within 6h') : tr('Why? (optional) — this is final')}
               value={reason}
               maxLength={300}
               onChange={(e) => setReason(e.target.value)}
             />
             <div className="two">
-              <button className="btn" onClick={() => setRejecting(false)}>Cancel</button>
-              <button className="btn danger" disabled={!!busy} onClick={() => run('Rejecting…', () => decide(g.id, t.id, false, reason))}>
-                Reject
+              <button className="btn" onClick={() => setRejecting(false)}>{tr('Cancel')}</button>
+              <button className="btn danger" disabled={!!busy} onClick={() => run(tr('Rejecting…'), () => decide(g.id, t.id, false, reason))}>
+                {tr('Reject')}
               </button>
             </div>
           </div>
@@ -198,21 +199,21 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
         {canDelete(t, me, now) && (
           <button
             className="link danger center-block"
-            onClick={() => window.confirm('Delete this to-do? (Possible only in the first 10 minutes.)') && run('Deleting…', async () => { await deleteTodo(g.id, t.id); onClose(); })}
+            onClick={() => window.confirm(tr('Delete this to-do? (Possible only in the first 10 minutes.)')) && run(tr('Deleting…'), async () => { await deleteTodo(g.id, t.id); onClose(); })}
           >
-            Delete to-do
+            {tr('Delete to-do')}
           </button>
         )}
       </div>
 
       {big && (
         <div className="viewer" onClick={(e) => { e.stopPropagation(); setBig(null); }}>
-          <img src={big.data} alt="Proof, full size" />
+          <img src={big.data} alt={tr('Proof, full size')} />
           <div className="viewer-bar" onClick={(e) => e.stopPropagation()}>
             {big.ownerId !== me && (
-              <button className="link light" onClick={() => onReport(big)}><Icon name="flag" size={18} /> Report photo</button>
+              <button className="link light" onClick={() => onReport(big)}><Icon name="flag" size={18} /> {tr('Report photo')}</button>
             )}
-            <button className="link light" onClick={() => setBig(null)}>Close</button>
+            <button className="link light" onClick={() => setBig(null)}>{tr('Close')}</button>
           </div>
         </div>
       )}

@@ -10,8 +10,10 @@ import { Welcome } from './screens/Welcome';
 import { CheckTab, HomeTab, LedgerTab, MeTab, MineTab } from './screens/Tabs';
 import { TodoSheet } from './components/TodoSheet';
 import { Icon } from './ui';
+import { t, useLang } from './i18n';
 
 export default function App() {
+  useLang(); // re-draw everything when the language changes
   const user = useAuthUser();
   if (user === undefined) return <Splash />;
   if (user === null) return <AuthScreen />;
@@ -26,7 +28,7 @@ function Gate({ user }: { user: User }) {
 }
 
 function Splash() {
-  return <div className="splash"><h1 className="wordmark big">Due</h1></div>;
+  return <div className="splash"><h1 className="wordmark big">solid-arity</h1></div>;
 }
 
 type Tab = 'home' | 'mine' | 'check' | 'ledger' | 'me';
@@ -55,17 +57,17 @@ function SignedIn({ user }: { user: User }) {
   const toCheck = todos.filter((t) => t.verifierId === me && outcome(t, now) === 'waiting').length;
 
   const tabs: { id: Tab; icon: string; label: string; badge?: number }[] = [
-    { id: 'home', icon: 'home', label: 'Group' },
-    { id: 'mine', icon: 'list', label: 'My to-dos' },
-    { id: 'check', icon: 'check', label: 'Check', badge: toCheck },
-    { id: 'ledger', icon: 'ledger', label: 'Ledger' },
-    { id: 'me', icon: 'user', label: 'Me' },
+    { id: 'home', icon: 'home', label: t('Group') },
+    { id: 'mine', icon: 'list', label: t('My to-dos') },
+    { id: 'check', icon: 'check', label: t('Check'), badge: toCheck },
+    { id: 'ledger', icon: 'ledger', label: t('Ledger') },
+    { id: 'me', icon: 'user', label: t('Me') },
   ];
 
   return (
     <div className="app">
       <header className="topbar">
-        <span className="wordmark">Due</span>
+        <span className="wordmark">solid-arity</span>
         <span className="muted small">{group.name}</span>
       </header>
       <nav className="tabbar">

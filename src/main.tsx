@@ -34,7 +34,7 @@ findConfig().then((ok) => {
   if (!ok) {
     root.render(
       <div className="page narrow">
-        <h1 className="wordmark">Due</h1>
+        <h1 className="wordmark">solid-arity</h1>
         <div className="card">
           <h3>Almost there</h3>
           <p>The Firebase settings are missing. On GitHub, add them under Settings → Secrets and variables → Actions → Variables

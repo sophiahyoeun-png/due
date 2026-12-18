@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { choosePalette, PALETTES, savedPalette } from '../theme';
+import { t } from '../i18n';
 
 /** Pick one colour set from the fixed group. Saved on this device. */
 export function PalettePicker() {
   const [on, setOn] = useState(savedPalette());
   return (
     <section className="card">
-      <h3>Colours</h3>
-      <div className="palettes" role="radiogroup" aria-label="Colours">
+      <h3>{t('Colours')}</h3>
+      <div className="palettes" role="radiogroup" aria-label={t('Colours')}>
         {PALETTES.map((p) => (
           <button
             key={p.id}

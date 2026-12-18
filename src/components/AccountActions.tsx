@@ -3,6 +3,7 @@ import { signOut, User } from 'firebase/auth';
 import { auth } from '../firebase';
 import { deleteAccount, usesPassword } from '../data';
 import { errText } from '../ui';
+import { t } from '../i18n';
 
 /** Log out + "Delete my account" (with password check). Shown on every signed-in screen. */
 export function AccountActions({ user, groupId }: { user: User; groupId: string | null }) {
@@ -24,27 +25,26 @@ export function AccountActions({ user, groupId }: { user: User; groupId: string 
 
   return (
     <div className="account-actions">
-      <button className="btn block" onClick={() => signOut(auth)}>Log out</button>
+      <button className="btn block" onClick={() => signOut(auth)}>{t('Log out')}</button>
       {!open && (
-        <button className="link danger center-block" onClick={() => setOpen(true)}>Delete my account</button>
+        <button className="link danger center-block" onClick={() => setOpen(true)}>{t('Delete my account')}</button>
       )}
       {open && (
         <div className="card stack danger-card">
-          <h3>Delete my account</h3>
+          <h3>{t('Delete my account')}</h3>
           <p className="small">
-            This removes your login, your profile, your to-dos and your photos, and takes you out of the group.
-            It cannot be undone.
+            {t('This removes your login, your profile, your to-dos and your photos, and takes you out of the group. It cannot be undone.')}
           </p>
           {usesPassword(user) ? (
-            <input type="password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            <input type="password" placeholder={t('Your password')} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           ) : (
-            <p className="muted small">Google will ask you to confirm it's you.</p>
+            <p className="muted small">{t("Google will ask you to confirm it's you.")}</p>
           )}
           {error && <p className="error">{error}</p>}
           <div className="two">
-            <button className="btn" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
+            <button className="btn" onClick={() => setOpen(false)} disabled={busy}>{t('Cancel')}</button>
             <button className="btn danger" onClick={confirm} disabled={busy || (usesPassword(user) && password.length < 6)}>
-              {busy ? 'Deleting…' : 'Delete forever'}
+              {busy ? t('Deleting…') : t('Delete forever')}
             </button>
           </div>
         </div>

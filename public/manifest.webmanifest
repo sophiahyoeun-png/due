@@ -1,6 +1,6 @@
 {
-  "name": "Due",
-  "short_name": "Due",
+  "name": "solid-arity",
+  "short_name": "solid-arity",
   "description": "Plan it. Prove it with photos. Your friends check.",
   "start_url": "./",
   "scope": "./",

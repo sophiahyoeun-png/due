@@ -5,6 +5,7 @@ import { acceptTerms, UserDoc } from '../data';
 import { UsernameField } from '../components/UsernameField';
 import { errText } from '../ui';
 import { LegalSheet } from '../components/Legal';
+import { t, tn } from '../i18n';
 
 /** After Google sign-in (first time), or for an account made before the terms existed. */
 export function Welcome({ user, existing }: { user: User; existing?: UserDoc }) {
@@ -31,17 +32,17 @@ export function Welcome({ user, existing }: { user: User; existing?: UserDoc }) 
 
   return (
     <div className="page narrow welcome">
-      <h1 className="wordmark">Due</h1>
+      <h1 className="wordmark">solid-arity</h1>
       <form className="card stack" onSubmit={submit}>
-        <h3>{existing ? 'One quick thing' : 'Welcome to Due'}</h3>
-        <p className="muted small">Signed in as {user.email}</p>
+        <h3>{existing ? t('One quick thing') : t('Welcome to solid-arity')}</h3>
+        <p className="muted small">{t('Signed in as {email}', { email: user.email ?? '' })}</p>
         <label>
-          Your name (your friends see this)
+          {t('Your name (your friends see this)')}
           <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} autoComplete="name" />
         </label>
         {needsUsername && (
           <label>
-            Pick a username
+            {t('Pick a username')}
             <UsernameField value={username} onChange={setUsername} />
           </label>
         )}
@@ -49,17 +50,17 @@ export function Welcome({ user, existing }: { user: User; existing?: UserDoc }) 
         <label className="agree">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
           <span>
-            I agree to the{' '}
-            <button type="button" className="link small" onClick={() => setLegal('terms')}>Terms of Use</button> and{' '}
-            <button type="button" className="link small" onClick={() => setLegal('privacy')}>Privacy &amp; photos</button>,
-            and I'm 14 or older.
+            {tn("I agree to the {terms} and {privacy}, and I'm 14 or older.", {
+              terms: <button type="button" className="link small" onClick={() => setLegal('terms')}>{t('Terms of Use')}</button>,
+              privacy: <button type="button" className="link small" onClick={() => setLegal('privacy')}>{t('Privacy & photos')}</button>,
+            })}
           </span>
         </label>
         ) : null}
         {error && <p className="error">{error}</p>}
-        <button className="btn primary block" disabled={busy || (needsTerms && !agreed) || !name.trim() || (needsUsername && !username)}>{busy ? 'Please wait…' : 'Continue'}</button>
+        <button className="btn primary block" disabled={busy || (needsTerms && !agreed) || !name.trim() || (needsUsername && !username)}>{busy ? t('Please wait…') : t('Continue')}</button>
       </form>
-      <button className="link center-block" onClick={() => signOut(auth)}>Not you? Log out</button>
+      <button className="link center-block" onClick={() => signOut(auth)}>{t('Not you? Log out')}</button>
       {legal && <LegalSheet start={legal} onClose={() => setLegal(null)} />}
     </div>
   );

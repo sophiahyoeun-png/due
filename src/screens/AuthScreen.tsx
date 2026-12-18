@@ -1,6 +1,8 @@
 import { FormEvent, useState } from 'react';
 import { logIn, resetPassword, signInWithGoogle, signUp } from '../data';
 import { errText } from '../ui';
+import { t, tn } from '../i18n';
+import { LangPicker } from '../components/LangPicker';
 import { pendingInvite } from '../invite';
 import { LegalLinks, LegalSheet } from '../components/Legal';
 import { UsernameField } from '../components/UsernameField';
@@ -58,10 +60,10 @@ export function AuthScreen() {
   async function forgot() {
     setError('');
     setNote('');
-    if (!email.trim()) { setError('Type your email first.'); return; }
+    if (!email.trim()) { setError(t('Type your email first.')); return; }
     try {
       await resetPassword(email.trim());
-      setNote('If that email has an account, a link to set a new password is on its way.');
+      setNote(t('If that email has an account, a link to set a new password is on its way.'));
     } catch (err) {
       setError(errText(err));
     }
@@ -69,73 +71,74 @@ export function AuthScreen() {
 
   return (
     <main className="auth">
+      <LangPicker className="auth-lang" />
       <div className="auth-card">
-        <h1 className="wordmark big">Due</h1>
-        <p className="muted center">Plan it. Prove it. Your friends check.</p>
-        {invite && <p className="invited">You're invited to a group (code <b>{invite}</b>). {signup ? 'Sign up' : 'Log in'} to join.</p>}
+        <h1 className="wordmark big">solid-arity</h1>
+        <p className="muted center">{t('Plan it. Prove it. Your friends check.')}</p>
+        {invite && <p className="invited">{tn(signup ? "You're invited to a group (code {code}). Sign up to join." : "You're invited to a group (code {code}). Log in to join.", { code: <b>{invite}</b> })}</p>}
         <button className="btn google block" type="button" onClick={google} disabled={busy === 'email'}>
-          <GoogleG /> Continue with Google
+          <GoogleG /> {t('Continue with Google')}
         </button>
-        <div className="or-line"><span>or with email</span></div>
+        <div className="or-line"><span>{t('or with email')}</span></div>
         <form onSubmit={submit} className="stack">
           {signup && (
             <>
-              <input placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} autoComplete="name" />
+              <input placeholder={t('Your name')} value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} autoComplete="name" />
               <UsernameField value={username} onChange={setUsername} />
             </>
           )}
-          <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          <input type="email" placeholder={t('Email')} value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           {fix && (
-            <p className="hint">Did you mean <button type="button" className="link" onClick={() => setEmail(fix)}>{fix}</button>?</p>
+            <p className="hint">{tn('Did you mean {email}?', { email: <button type="button" className="link" onClick={() => setEmail(fix)}>{fix}</button> })}</p>
           )}
           <input
             type="password"
-            placeholder={signup ? 'Password (8+ with a letter and a number)' : 'Password'}
+            placeholder={signup ? t('Password (8+ with a letter and a number)') : t('Password')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
             minLength={signup ? 8 : 6}
             autoComplete={signup ? 'new-password' : 'current-password'}
           />
-          {pwHint && <p className="hint">{pwHint}</p>}
+          {pwHint && <p className="hint">{t(pwHint)}</p>}
           {signup && (
             <label className="agree">
               <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
               <span>
-                I agree to the{' '}
-                <button type="button" className="link small" onClick={() => setLegal('terms')}>Terms of Use</button> and{' '}
-                <button type="button" className="link small" onClick={() => setLegal('privacy')}>Privacy &amp; photos</button>,
-                and I'm 14 or older.
+                {tn("I agree to the {terms} and {privacy}, and I'm 14 or older.", {
+                  terms: <button type="button" className="link small" onClick={() => setLegal('terms')}>{t('Terms of Use')}</button>,
+                  privacy: <button type="button" className="link small" onClick={() => setLegal('privacy')}>{t('Privacy & photos')}</button>,
+                })}
               </span>
             </label>
           )}
           {error && <p className="error">{error}</p>}
           {note && <p className="small">{note}</p>}
           <button className="btn primary block" disabled={busy === 'email' || (signup && (!agreed || !!pwHint))}>
-            {busy === 'email' ? 'Please wait…' : signup ? 'Sign up' : 'Log in'}
+            {busy === 'email' ? t('Please wait…') : signup ? t('Sign up') : t('Log in')}
           </button>
-          {signup && <p className="muted small center">We'll email you a link to confirm it's really your email.</p>}
+          {signup && <p className="muted small center">{t("We'll email you a link to confirm it's really your email.")}</p>}
         </form>
         {!signup && (
-          <button className="link small center-block" type="button" onClick={forgot}>Forgot password?</button>
+          <button className="link small center-block" type="button" onClick={forgot}>{t('Forgot password?')}</button>
         )}
       </div>
       <div className="auth-card switch">
         {!signup ? (
-          <>New here? <button className="link" onClick={() => switchTo('signup')}>Sign up</button></>
+          <>{t('New here?')} <button className="link" onClick={() => switchTo('signup')}>{t('Sign up')}</button></>
         ) : (
-          <>Have an account? <button className="link" onClick={() => switchTo('login')}>Log in</button></>
+          <>{t('Have an account?')} <button className="link" onClick={() => switchTo('login')}>{t('Log in')}</button></>
         )}
       </div>
       <section className="about">
-        <p className="hero">Plan it. Prove it.<br />Your friends check.</p>
-        <h2>How Due works</h2>
+        <p className="hero">{t('Plan it. Prove it.')}<br />{t('Your friends check.')}</p>
+        <h2>{t('How solid-arity works')}</h2>
         <ol>
-          <li><span>Make a group with 2 or more friends and agree on a penalty for each miss.</span></li>
-          <li><span>Each day, plan your to-dos. Prove each one with photos.</span></li>
-          <li><span>A friend checks your proof. Missed or rejected proof means you owe the penalty.</span></li>
+          <li><span>{t('Make a group with 2 or more friends and agree on a penalty for each miss.')}</span></li>
+          <li><span>{t('Each day, plan your to-dos. Prove each one with photos.')}</span></li>
+          <li><span>{t('A friend checks your proof. Missed or rejected proof means you owe the penalty.')}</span></li>
         </ol>
-        <p className="muted small about-promise">Your photos are seen only by your group. Never sold, never used for ads or AI.</p>
+        <p className="muted small about-promise">{t('Your photos are seen only by your group. Never sold, never used for ads or AI.')}</p>
         <LegalLinks />
       </section>
       {legal && <LegalSheet start={legal} onClose={() => setLegal(null)} />}

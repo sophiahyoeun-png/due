@@ -1,0 +1,75 @@
+import { Fragment, createElement, ReactNode, useSyncExternalStore } from 'react';
+import ko from './ko.json';
+import ja from './ja.json';
+import zh from './zh.json';
+import es from './es.json';
+import fr from './fr.json';
+import de from './de.json';
+import pt from './pt.json';
+import vi from './vi.json';
+import id from './id.json';
+import th from './th.json';
+
+/** Languages people can pick. English text is the key; other languages map English → their words. */
+export const LANGS = [
+  { code: 'en', name: 'English' },
+  { code: 'ko', name: '한국어' },
+  { code: 'ja', name: '日本語' },
+  { code: 'zh', name: '中文' },
+  { code: 'es', name: 'Español' },
+  { code: 'fr', name: 'Français' },
+  { code: 'de', name: 'Deutsch' },
+  { code: 'pt', name: 'Português' },
+  { code: 'vi', name: 'Tiếng Việt' },
+  { code: 'id', name: 'Bahasa Indonesia' },
+  { code: 'th', name: 'ไทย' },
+] as const;
+
+const DICTS: Record<string, Record<string, string>> = { ko, ja, zh, es, fr, de, pt, vi, id, th };
+const KEY = 'due-lang';
+
+function detect(): string {
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved && LANGS.some((l) => l.code === saved)) return saved;
+  } catch { /* ignore */ }
+  const nav = (typeof navigator !== 'undefined' ? navigator.language : 'en').toLowerCase().slice(0, 2);
+  return LANGS.some((l) => l.code === nav) ? nav : 'en';
+}
+
+let lang = detect();
+const listeners = new Set<() => void>();
+if (typeof document !== 'undefined') document.documentElement.lang = lang;
+
+export const getLang = () => lang;
+
+/** For dates and numbers: the language picked in the app. */
+export const locale = () => (lang === 'zh' ? 'zh-CN' : lang);
+
+export function setLang(code: string) {
+  lang = code;
+  try { localStorage.setItem(KEY, code); } catch { /* ignore */ }
+  document.documentElement.lang = code;
+  listeners.forEach((f) => f());
+}
+
+/** Re-render when the language changes. */
+export function useLang() {
+  return useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, getLang, getLang);
+}
+
+function fill(s: string, vars?: Record<string, string | number>) {
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
+}
+
+/** Translate. Unknown text stays in English. */
+export function t(en: string, vars?: Record<string, string | number>): string {
+  return fill(DICTS[lang]?.[en] || en, vars);
+}
+
+/** Translate, with parts like <b>…</b> or buttons put in place of {name}. */
+export function tn(en: string, vars: Record<string, ReactNode>): ReactNode {
+  const s = DICTS[lang]?.[en] || en;
+  const parts = s.split(/\{(\w+)\}/g);
+  return createElement(Fragment, null, ...parts.map((p, i) => (i % 2 ? createElement(Fragment, { key: i }, vars[p] ?? `{${p}}`) : p)));
+}

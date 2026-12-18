@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Everything that reads or writes Firestore lives here.
 import {
   arrayUnion, collection, deleteDoc, deleteField, doc, DocumentData, getDoc, getDocs, query,
@@ -107,7 +108,7 @@ export async function signUp(name: string, rawUsername: string, email: string, p
   const username = normUsername(rawUsername);
   if (!(await usernameFree(username))) throw new Error(TAKEN);
   if ((await canGetMail(email)) === 'no') {
-    throw new Error(`"${email.trim().split('@')[1]}" can't receive email. Check the part after @ for a typo.`);
+    throw new Error(t('"{domain}" can\'t receive email. Check the part after @ for a typo.', { domain: email.trim().split('@')[1] }));
   }
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
   await updateProfile(cred.user, { displayName: name.trim() });

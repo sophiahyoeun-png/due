@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { Group } from '../data';
 import { personCheckedBy, verifierFor } from '../logic/rules';
 import { nameOf, penaltyText } from '../ui';
+import { t } from '../i18n';
 
 interface Step { title: string; say: ReactNode; example: ReactNode }
 
@@ -11,60 +12,60 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export function RulesWalkthrough({ g, me, busy, onSign }: { g: Group; me: string; busy: boolean; onSign: () => void }) {
   const r = g.rules;
   const order = g.members;
-  const checker = order.length > 1 ? nameOf(g, verifierFor(order, me)) : 'A friend';
-  const checks = order.length > 1 ? nameOf(g, personCheckedBy(order, me)) : 'a friend';
+  const checker = order.length > 1 ? nameOf(g, verifierFor(order, me)) : t('A friend');
+  const checks = order.length > 1 ? nameOf(g, personCheckedBy(order, me)) : t('a friend');
   const plan = `${pad(r.planByHour)}:00`;
   const fine = penaltyText(r);
 
   const steps: Step[] = [
     {
-      title: `Plan by ${plan}.`,
-      say: <>Add today's to-dos before {plan}. After that, you can only add them for tomorrow.</>,
+      title: t('Plan by {time}.', { time: plan }),
+      say: t("Add today's to-dos before {time}. After that, you can only add them for tomorrow.", { time: plan }),
       example: (
         <>
-          <div className="ex"><span className="l">To do · today</span><span className="t">Read 30 pages</span><span className="r">by {plan}</span></div>
-          <div className="ex gray"><span className="l">After {plan} · tomorrow</span><span className="t">Gym: legs</span><span className="r" /></div>
+          <div className="ex"><span className="l">{t('To do · today')}</span><span className="t">{t('Read 30 pages')}</span><span className="r">{t('by {time}', { time: plan })}</span></div>
+          <div className="ex gray"><span className="l">{t('After {time} · tomorrow', { time: plan })}</span><span className="t">{t('Gym: legs')}</span><span className="r" /></div>
         </>
       ),
     },
     {
-      title: 'Send photo proof.',
-      say: <>Send photos for each to-do by midnight. Long-term to-dos: by their due date.</>,
+      title: t('Send photo proof.'),
+      say: t('Send photos for each to-do by midnight. Long-term to-dos: by their due date.'),
       example: <div className="ex-photos"><i /><i /><i /></div>,
     },
     {
-      title: 'Who checks you.',
-      say: <>{checker} checks your photos. You check {checks}'s.</>,
+      title: t('Who checks you.'),
+      say: t("{checker} checks your photos. You check {checks}'s.", { checker, checks }),
       example: (
         <div className="wt-circle">
-          <span>{checker}</span><i>→</i><span className="me">You</span><i>→</i><span>{checks}</span>
+          <span>{checker}</span><i>→</i><span className="me">{t('You')}</span><i>→</i><span>{checks}</span>
         </div>
       ),
     },
     {
-      title: 'One resubmit.',
-      say: <>If your photos are rejected, you can resubmit once within 6 hours. A second rejection counts as a miss.</>,
+      title: t('One resubmit.'),
+      say: t('If your photos are rejected, you can resubmit once within 6 hours. A second rejection counts as a miss.'),
       example: (
         <>
-          <div className="ex yellow"><span className="l">Rejected · resubmit</span><span className="t">Cook dinner at home</span><span className="r">6h left</span></div>
-          <div className="ex terra"><span className="l">Rejected twice</span><span className="t">Missed</span><span className="r">{fine}</span></div>
+          <div className="ex yellow"><span className="l">{t('Rejected · resubmit')}</span><span className="t">{t('Cook dinner at home')}</span><span className="r">{t('{time} left', { time: t('{h}h', { h: 6 }) })}</span></div>
+          <div className="ex terra"><span className="l">{t('Rejected twice')}</span><span className="t">{t('Missed')}</span><span className="r">{fine}</span></div>
         </>
       ),
     },
     {
-      title: 'Auto-approve.',
-      say: <>If your checker doesn't respond within 24 hours, your to-do is approved.</>,
+      title: t('Auto-approve.'),
+      say: t("If your checker doesn't respond within 24 hours, your to-do is approved."),
       example: (
         <>
-          <div className="ex gray"><span className="l">Sent · waiting</span><span className="t">Run 5 km</span><span className="r">24h</span></div>
-          <div className="ex sage"><span className="l">Approved · auto</span><span className="t">Run 5 km</span><span className="r">✓</span></div>
+          <div className="ex gray"><span className="l">{t('Sent · waiting')}</span><span className="t">{t('Run 5 km')}</span><span className="r">{t('{h}h', { h: 24 })}</span></div>
+          <div className="ex sage"><span className="l">{t('Approved · auto')}</span><span className="t">{t('Run 5 km')}</span><span className="r">✓</span></div>
         </>
       ),
     },
     {
-      title: 'Penalty.',
-      say: <>Each missed or failed to-do costs {fine}.{r.penaltyText ? <> {r.penaltyText}</> : null}</>,
-      example: <div><div className="ex-big">{fine}</div><p className="muted small">per miss</p></div>,
+      title: t('Penalty.'),
+      say: <>{t('Each missed or failed to-do costs {amount}.', { amount: fine })}{r.penaltyText ? <> {r.penaltyText}</> : null}</>,
+      example: <div><div className="ex-big">{fine}</div><p className="muted small">{t('per miss')}</p></div>,
     },
   ];
 
@@ -99,22 +100,22 @@ export function RulesWalkthrough({ g, me, busy, onSign }: { g: Group; me: string
           <div className="wt-n"><b>{pad(i + 1)}</b><span>/ {pad(steps.length)}</span></div>
           <h2>{steps[i].title}</h2>
           <p className="say">{steps[i].say}</p>
-          <p className="ex-lab">Example</p>
+          <p className="ex-lab">{t('Example')}</p>
           <div className="ex-box">{steps[i].example}</div>
           <div className="wt-nav">
-            {i > 0 ? <button className="link" onClick={() => go(i - 1)}>‹ Back</button> : <span />}
-            <button className="btn primary wt-next" onClick={() => go(i + 1)}>Next →</button>
+            {i > 0 ? <button className="link" onClick={() => go(i - 1)}>‹ {t('Back')}</button> : <span />}
+            <button className="btn primary wt-next" onClick={() => go(i + 1)}>{t('Next')} →</button>
           </div>
         </div>
       ) : (
         <div className={stepClass} key="sign">
-          <h2 style={{ marginTop: 30 }}>Sign the rules</h2>
+          <h2 style={{ marginTop: 30 }}>{t('Sign the rules')}</h2>
           <ol className="wt-sum">
             {steps.map((s) => <li key={s.title}>{s.title}</li>)}
           </ol>
           <div className="wt-nav">
-            <button className="link" onClick={() => go(i - 1)}>‹ Back</button>
-            <button className="btn primary" disabled={busy} onClick={onSign}>Agree and sign</button>
+            <button className="link" onClick={() => go(i - 1)}>‹ {t('Back')}</button>
+            <button className="btn primary" disabled={busy} onClick={onSign}>{t('Agree and sign')}</button>
           </div>
         </div>
       )}

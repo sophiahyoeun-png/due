@@ -9,6 +9,8 @@ import { AccountActions } from '../components/AccountActions';
 import { LegalLinks } from '../components/Legal';
 import { PalettePicker } from '../components/PalettePicker';
 import { Avatar, dayLabel, Handle, errText, formatAmount, nameOf, penaltyText, RulesList, TodoRow } from '../ui';
+import { locale, t as tr, tn } from '../i18n';
+import { LangPicker } from '../components/LangPicker';
 
 export interface TabProps {
   g: Group;
@@ -33,10 +35,10 @@ function relevantToday(todos: Todo[], uid: string, today: string, now: number) {
 function BigDate({ now }: { now: number }) {
   const d = new Date(now);
   return (
-    <div className="date" aria-label={d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}>
+    <div className="date" aria-label={d.toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric' })}>
       <span className="d">{d.getDate()}</span>
-      <span className="mo">{d.toLocaleDateString(undefined, { month: 'long' })} <span className="yr">{d.getFullYear()}</span></span>
-      <span className="wd">{d.toLocaleDateString(undefined, { weekday: 'long' })}</span>
+      <span className="mo">{d.toLocaleDateString(locale(), { month: 'long' })} <span className="yr">{d.getFullYear()}</span></span>
+      <span className="wd">{d.toLocaleDateString(locale(), { weekday: 'long' })}</span>
     </div>
   );
 }
@@ -56,10 +58,10 @@ export function HomeTab({ g, me, todos, now, open }: TabProps) {
             <header className="person-head">
               <Avatar name={nameOf(g, uid)} />
               <div className="grow">
-                <div className="strong">{nameOf(g, uid)}<Handle g={g} uid={uid} />{uid === me && <span className="muted"> (you)</span>}</div>
+                <div className="strong">{nameOf(g, uid)}<Handle g={g} uid={uid} />{uid === me && <span className="muted"> {tr('(you)')}</span>}</div>
                 <div className="muted small">
-                  Checked by {nameOf(g, verifierFor(order, uid))}
-                  {s > 0 && <> · {s}-day streak</>}
+                  {tr('Checked by {name}', { name: nameOf(g, verifierFor(order, uid)) })}
+                  {s > 0 && <> · {tr('{n}-day streak', { n: s })}</>}
                 </div>
               </div>
               <div className="progress-num">{done}/{list.length}</div>
@@ -67,7 +69,7 @@ export function HomeTab({ g, me, todos, now, open }: TabProps) {
             {list.length > 0 && (
               <div className="bar"><span style={{ width: `${(done / list.length) * 100}%` }} /></div>
             )}
-            {list.length === 0 && <p className="muted small">No to-dos planned for today.</p>}
+            {list.length === 0 && <p className="muted small">{tr('No to-dos planned for today.')}</p>}
             <div className="rows">
               {list.map((t) => <TodoRow key={t.id} t={t} now={now} onOpen={() => open(t)} />)}
             </div>
@@ -106,11 +108,11 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
     e.preventDefault();
     setError('');
     if (kind === 'daily' && !canPlanFor(effectiveDay, Date.now(), g.rules.planByHour)) {
-      setError(`Today's to-dos must be planned before ${g.rules.planByHour}:00. Plan for tomorrow instead.`);
+      setError(tr("Today's to-dos must be planned before {time}. Plan for tomorrow instead.", { time: `${g.rules.planByHour}:00` }));
       return;
     }
     if (kind === 'long' && !isValidLongDeadline(longDay, Date.now())) {
-      setError('Pick a deadline from tomorrow up to one year ahead.');
+      setError(tr('Pick a deadline from tomorrow up to one year ahead.'));
       return;
     }
     setBusy(true);
@@ -130,33 +132,33 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
   return (
     <div className="page">
       <form className="card stack" onSubmit={add}>
-        <h3>Plan a to-do</h3>
-        <input placeholder="e.g. Run 5 km" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required />
+        <h3>{tr('Plan a to-do')}</h3>
+        <input placeholder={tr('e.g. Run 5 km')} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required />
         <div className="seg">
-          <button type="button" className={kind === 'daily' ? 'on' : ''} onClick={() => setKind('daily')}>Daily</button>
-          <button type="button" className={kind === 'long' ? 'on' : ''} onClick={() => setKind('long')}>Long-term</button>
+          <button type="button" className={kind === 'daily' ? 'on' : ''} onClick={() => setKind('daily')}>{tr('Daily')}</button>
+          <button type="button" className={kind === 'long' ? 'on' : ''} onClick={() => setKind('long')}>{tr('Long-term')}</button>
         </div>
         {kind === 'daily' ? (
           <div className="seg">
             <button type="button" disabled={!canToday} className={effectiveDay === today ? 'on' : ''} onClick={() => setDay(today)}>
-              Today{!canToday && ` (closed at ${g.rules.planByHour}:00)`}
+              {canToday ? tr('Today') : tr('Today (closed at {time})', { time: `${g.rules.planByHour}:00` })}
             </button>
-            <button type="button" className={effectiveDay === tomorrow ? 'on' : ''} onClick={() => setDay(tomorrow)}>Tomorrow</button>
+            <button type="button" className={effectiveDay === tomorrow ? 'on' : ''} onClick={() => setDay(tomorrow)}>{tr('Tomorrow')}</button>
           </div>
         ) : (
-          <label>Deadline (end of this day)
+          <label>{tr('Deadline (end of this day)')}
             <input type="date" value={longDay} min={addDays(today, 1)} max={addDays(today, 365)} onChange={(e) => setLongDay(e.target.value)} />
           </label>
         )}
         <p className="muted small">
-          {kind === 'daily' ? 'Proof due by midnight of that day.' : 'Proof due by the end of the deadline day.'} Checked by{' '}
-          {nameOf(g, verifierFor(g.members, me))}. You can delete a to-do only in the first 10 minutes.
+          {kind === 'daily' ? tr('Proof due by midnight of that day.') : tr('Proof due by the end of the deadline day.')}{' '}
+          {tr('Checked by {name}.', { name: nameOf(g, verifierFor(g.members, me)) })} {tr('You can delete a to-do only in the first 10 minutes.')}
         </p>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary block" disabled={busy || !title.trim()}>Add</button>
+        <button className="btn primary block" disabled={busy || !title.trim()}>{tr('Add')}</button>
       </form>
 
-      <List title="Today" items={todayList} now={now} open={open} empty={canToday ? `Plan before ${g.rules.planByHour}:00.` : 'Nothing planned for today.'} />
+      <List title="Today" items={todayList} now={now} open={open} empty={canToday ? tr('Plan before {time}.', { time: `${g.rules.planByHour}:00` }) : tr('Nothing planned for today.')} />
       {tomorrowList.length > 0 && <List title="Tomorrow" items={tomorrowList} now={now} open={open} />}
       {longList.length > 0 && <List title="Long-term" items={longList} now={now} open={open} />}
       {past.length > 0 && <List title="Last 2 weeks" items={past} now={now} open={open} showDay today={today} />}
@@ -169,7 +171,7 @@ function List({ title, items, now, open, empty, showDay, today }: {
 }) {
   return (
     <section className="card">
-      <h3>{title}</h3>
+      <h3>{tr(title)}</h3>
       {items.length === 0 && empty && <p className="muted small">{empty}</p>}
       <div className="rows">
         {items.map((t) => (
@@ -197,23 +199,23 @@ export function CheckTab({ g, me, todos, now, open }: TabProps) {
       <div className="card person-head">
         <Avatar name={nameOf(g, target)} />
         <div className="grow">
-          <div className="muted small">You check</div>
+          <div className="muted small">{tr('You check')}</div>
           <div className="strong">{nameOf(g, target)}</div>
         </div>
       </div>
       <section className="card">
-        <h3>Waiting for you · {waiting.length}</h3>
-        {waiting.length === 0 && <p className="muted small">All caught up. Proof shows up here when it is sent.</p>}
-        <p className="muted small">No answer in 24 hours counts as approved.</p>
+        <h3>{tr('Waiting for you')} · {waiting.length}</h3>
+        {waiting.length === 0 && <p className="muted small">{tr('All caught up. Proof shows up here when it is sent.')}</p>}
+        <p className="muted small">{tr('No answer in 24 hours counts as approved.')}</p>
         <div className="rows">
           {waiting.map((t) => (
-            <TodoRow key={t.id} t={t} now={now} onOpen={() => open(t)} sub={<span>{nameOf(g, t.ownerId)} · {t.photoCount} photo{t.photoCount > 1 ? 's' : ''}</span>} />
+            <TodoRow key={t.id} t={t} now={now} onOpen={() => open(t)} sub={<span>{nameOf(g, t.ownerId)} · {t.photoCount === 1 ? tr('1 photo') : tr('{n} photos', { n: t.photoCount })}</span>} />
           ))}
         </div>
       </section>
       {recent.length > 0 && (
         <section className="card">
-          <h3>Recently checked</h3>
+          <h3>{tr('Recently checked')}</h3>
           <div className="rows">
             {recent.map((t) => <TodoRow key={t.id} t={t} now={now} onOpen={() => open(t)} sub={<span>{dayLabel(t.day, today)}</span>} />)}
           </div>
@@ -241,19 +243,19 @@ export function LedgerTab({ g, me, todos, now, settled }: TabProps & { settled: 
   return (
     <div className="page">
       <section className="card">
-        <h3>Penalty</h3>
-        <p><b>{penaltyText(g.rules)}</b> per missed or failed to-do. <span className="muted">{g.rules.penaltyText}</span></p>
-        <p className="muted small">Due only keeps the record. Paying happens outside the app; someone else marks it paid.</p>
+        <h3>{tr('Penalty')}</h3>
+        <p>{tn('{amount} per missed or failed to-do.', { amount: <b>{penaltyText(g.rules)}</b> })} <span className="muted">{g.rules.penaltyText}</span></p>
+        <p className="muted small">{tr('solid-arity only keeps the record. Paying happens outside the app; someone else marks it paid.')}</p>
       </section>
       <section className="card">
-        <h3>Who owes</h3>
+        <h3>{tr('Who owes')}</h3>
         <ul className="members">
           {balances.map((b) => (
             <li key={b.uid}>
               <Avatar name={nameOf(g, b.uid)} size={32} />
-              <span className="grow">{nameOf(g, b.uid)}<span className="muted small"> · {b.paidCount} paid</span></span>
+              <span className="grow">{nameOf(g, b.uid)}<span className="muted small"> · {tr('{n} paid', { n: b.paidCount })}</span></span>
               <span className={b.owedCount ? 'strong bad-text' : 'muted'}>
-                {b.owedCount ? `${formatAmount(g.rules, b.owedAmount)} (${b.owedCount})` : 'Clear'}
+                {b.owedCount ? `${formatAmount(g.rules, b.owedAmount)} (${b.owedCount})` : tr('Clear')}
               </span>
             </li>
           ))}
@@ -261,19 +263,19 @@ export function LedgerTab({ g, me, todos, now, settled }: TabProps & { settled: 
       </section>
       {error && <p className="error center">{error}</p>}
       <section className="card">
-        <h3>Unpaid · {open.length}</h3>
-        {open.length === 0 && <p className="muted small">Nothing owed.</p>}
+        <h3>{tr('Unpaid')} · {open.length}</h3>
+        {open.length === 0 && <p className="muted small">{tr('Nothing owed.')}</p>}
         <div className="rows">
           {open.map((d) => (
             <div className="row static o-missed" key={d.todoId}>
               <span className="row-main">
                 <span className="row-title">{nameOf(g, d.debtorId)} · {d.title}</span>
-                <span className="row-sub"><span>{dayLabel(d.day, today)} · {d.why === 'missed' ? 'Missed' : 'Rejected'}</span></span>
+                <span className="row-sub"><span>{dayLabel(d.day, today)} · {d.why === 'missed' ? tr('Missed') : tr('Rejected')}</span></span>
               </span>
               {d.debtorId !== me ? (
-                <button className="btn small" onClick={() => run(() => markPaid(g.id, d.todoId, d.debtorId, me))}>Mark paid</button>
+                <button className="btn small" onClick={() => run(() => markPaid(g.id, d.todoId, d.debtorId, me))}>{tr('Mark paid')}</button>
               ) : (
-                <span className="muted small">You owe</span>
+                <span className="muted small">{tr('You owe')}</span>
               )}
             </div>
           ))}
@@ -281,7 +283,7 @@ export function LedgerTab({ g, me, todos, now, settled }: TabProps & { settled: 
       </section>
       {paid.length > 0 && (
         <section className="card">
-          <h3>Paid · {paid.length}</h3>
+          <h3>{tr('Paid')} · {paid.length}</h3>
           <div className="rows">
             {paid.map((d) => (
               <div className="row static o-waiting" key={d.todoId}>
@@ -290,7 +292,7 @@ export function LedgerTab({ g, me, todos, now, settled }: TabProps & { settled: 
                   <span className="row-sub"><span>{dayLabel(d.day, today)}</span></span>
                 </span>
                 {d.debtorId !== me && (
-                  <button className="link small" onClick={() => run(() => unmarkPaid(g.id, d.todoId))}>Undo</button>
+                  <button className="link small" onClick={() => run(() => unmarkPaid(g.id, d.todoId))}>{tr('Undo')}</button>
                 )}
               </div>
             ))}
@@ -312,26 +314,30 @@ export function MeTab({ g, me, user, todos, now }: TabProps & { user: User }) {
         <div className="grow">
           <div className="strong big-name">{nameOf(g, me)}</div>
           <div className="muted small">{user.email}</div>
-          <div className="muted small">{s > 0 ? `${s}-day streak` : 'No streak yet'}</div>
+          <div className="muted small">{s > 0 ? tr('{n}-day streak', { n: s }) : tr('No streak yet')}</div>
         </div>
       </section>
       <section className="card">
         <h3>{g.name}</h3>
-        <p className="muted small">The circle (each person is checked by the one before; the first by the last):</p>
+        <p className="muted small">{tr('The circle (each person is checked by the one before; the first by the last):')}</p>
         <ol className="circle">
-          {g.members.map((m) => <li key={m}>{nameOf(g, m)}{m === me && <span className="muted"> (you)</span>}</li>)}
+          {g.members.map((m) => <li key={m}>{nameOf(g, m)}{m === me && <span className="muted"> {tr('(you)')}</span>}</li>)}
         </ol>
+      </section>
+      <section className="card">
+        <h3>{tr('Language')}</h3>
+        <LangPicker />
       </section>
       <PalettePicker />
       <section className="card">
-        <h3>Rules · locked</h3>
+        <h3>{tr('Rules · locked')}</h3>
         <RulesList g={g} />
       </section>
       <section className="card">
-        <h3>Add to Home Screen</h3>
+        <h3>{tr('Add to Home Screen')}</h3>
         <p className="small muted">
-          iPhone: open this site in Safari, tap the Share button, then “Add to Home Screen”.
-          Android: Chrome menu, then “Install app”.
+          {tr('iPhone: open this site in Safari, tap the Share button, then “Add to Home Screen”.')}{' '}
+          {tr('Android: Chrome menu, then “Install app”.')}
         </p>
       </section>
       <AccountActions user={user} groupId={g.id} />
