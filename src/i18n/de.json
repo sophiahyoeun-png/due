@@ -367,5 +367,7 @@
  "Science": "Naturwissenschaften",
  "Social studies": "Gesellschaftskunde",
  "History": "Geschichte",
- "Other": "Sonstiges"
+ "Other": "Sonstiges",
+ "Checks {name}": "Prüft {name}",
+ "Tap a name to see who checks them.": "Tippe auf einen Namen, um zu sehen, wer ihn prüft."
 }

@@ -1,4 +1,4 @@
-import { ReactElement, useId } from 'react';
+import { ReactElement, useState } from 'react';
 import { Group } from '../data';
 import { personCheckedBy, verifierFor } from '../logic/rules';
 import { nameOf } from '../ui';
@@ -11,19 +11,26 @@ const rand = (a: number, b: number) => {
 };
 
 const TRAIL = ['sand', 'gray', 'terra', 'sage', 'yellow'];
+const cut = (s: string, n: number) => ([...s].length > n ? [...s].slice(0, n - 1).join('') + '…' : s);
 
 /**
- * The check circle as a ring of dots around a soft sphere. People are the big
- * dots. Between two people the dots grow toward the one being checked, so the
- * ring reads in the direction of "checks".
+ * The check circle as a ring of dots around a solid disc. People are the big
+ * dots; between two people the dots grow toward the one being checked.
+ * Tap (or hover) a person: the disc shows who checks them and whom they check,
+ * and their two trails light up and pulse in the direction of checking.
  */
 export function CircleView({ g, order, me }: { g: Group; order: string[]; me: string }) {
-  const uid = useId().replace(/:/g, '');
   const n = order.length;
+  const [picked, setPicked] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
   if (n === 0) return null;
+
   const inCircle = order.includes(me);
-  const checker = inCircle && n > 1 ? verifierFor(order, me) : null;
-  const checks = inCircle && n > 1 ? personCheckedBy(order, me) : null;
+  const focus = hover ?? (picked && order.includes(picked) ? picked : inCircle ? me : order[0]);
+  const checker = n > 1 ? verifierFor(order, focus) : null;
+  const checks = n > 1 ? personCheckedBy(order, focus) : null;
+  const myChecker = inCircle && n > 1 ? verifierFor(order, me) : null;
+  const myChecks = inCircle && n > 1 ? personCheckedBy(order, me) : null;
 
   const R = 112;
   const node = n > 12 ? 10 : n > 7 ? 14 : 18;
@@ -31,7 +38,6 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
   const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
   const pt = (a: number, r = R) => [150 + r * Math.cos(a), 150 + r * Math.sin(a)];
 
-  // Dot trails between neighbours.
   const dots: ReactElement[] = [];
   if (n > 1) {
     const seg = (2 * Math.PI) / n;
@@ -40,9 +46,9 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
     const k = Math.max(2, Math.floor((span * R) / 10));
     order.forEach((from, i) => {
       const to = order[(i + 1) % n];
-      const role = to === me ? 'in' : from === me ? 'out' : '';
+      const role = to === focus ? 'in' : from === focus ? 'out' : '';
       for (let j = 0; j < k; j++) {
-        const f = k === 1 ? 0.5 : j / (k - 1);
+        const f = j / (k - 1);
         const a = ang(i) + pad + span * f;
         const r = R + (rand(i, j) - 0.5) * 7;
         const [x, y] = pt(a, r);
@@ -50,37 +56,35 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
         const tone = role === 'in' ? 'sage' : role === 'out' ? 'yellow' : TRAIL[Math.floor(rand(i + 3, j + 7) * TRAIL.length)];
         dots.push(
           <circle key={`${i}-${j}`} cx={x.toFixed(1)} cy={y.toFixed(1)} r={size.toFixed(2)}
-            className={`cv-dot ${role ? 'hot' : ''}`} style={{ fill: `var(--${tone})` }} />,
+            className={`cv-dot${role ? ' hot' : ''}`}
+            style={{ fill: `var(--${tone})`, animationDelay: role ? `${(j / k) * 1.2}s` : undefined }} />,
         );
       }
     });
   }
 
+  const pick = (m: string) => setPicked(m === focus && !hover ? null : m);
+  const disc = n > 1 ? 74 : 60;
+
   return (
     <figure className="cv">
-      <svg viewBox="-50 -20 400 340" role="img"
+      <svg viewBox="-50 -20 400 340" role="group"
         aria-label={order.map((m, i) => `${nameOf(g, m)} → ${nameOf(g, order[(i + 1) % n])}`).join(', ')}>
-        <defs>
-          <radialGradient id={`cv-orb-${uid}`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" style={{ stopColor: 'var(--text)', stopOpacity: 1 }} />
-            <stop offset="58%" style={{ stopColor: 'var(--text)', stopOpacity: 0.96 }} />
-            <stop offset="72%" style={{ stopColor: 'var(--text)', stopOpacity: 0.78 }} />
-            <stop offset="80%" style={{ stopColor: 'var(--muted)', stopOpacity: 0.55 }} />
-            <stop offset="100%" style={{ stopColor: 'var(--muted)', stopOpacity: 0 }} />
-          </radialGradient>
-          <filter id={`cv-grain-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
-            <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="4" result="noise" />
-            <feColorMatrix in="noise" type="saturate" values="0" result="mono" />
-            <feComponentTransfer in="mono" result="soft"><feFuncA type="linear" slope="0.12" /></feComponentTransfer>
-            <feComposite in="soft" in2="SourceGraphic" operator="in" result="grain" />
-            <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="grain" /></feMerge>
-          </filter>
-        </defs>
-
-        <circle cx="150" cy="150" r={n > 1 ? 82 : 64} fill={`url(#cv-orb-${uid})`} filter={`url(#cv-grain-${uid})`} className="cv-orb" />
-        <text x="150" y="150" dy=".35em" textAnchor="middle" className="cv-center">
-          {g.name.length > 14 ? g.name.slice(0, 13) + '…' : g.name}
-        </text>
+        <circle cx="150" cy="150" r={disc} className="cv-orb" />
+        <g className="cv-center" key={focus}>
+          <text x="150" y={checker ? 124 : 146} dy=".35em" textAnchor="middle" className="cv-c-name">
+            {cut(nameOf(g, focus), 9)}
+          </text>
+          {focus === me && <text x="150" y={checker ? 145 : 168} dy=".35em" textAnchor="middle" className="cv-c-sub">{t('(you)')}</text>}
+          {checker && checks && (
+            <>
+              <circle cx="100" cy="168" r="4" className="cv-c-key in" />
+              <text x="108" y="168" dy=".35em" className="cv-c-line">{t('Checked by {name}', { name: cut(nameOf(g, checker), 8) })}</text>
+              <circle cx="100" cy="186" r="4" className="cv-c-key out" />
+              <text x="108" y="186" dy=".35em" className="cv-c-line">{t('Checks {name}', { name: cut(nameOf(g, checks), 8) })}</text>
+            </>
+          )}
+        </g>
 
         {dots}
 
@@ -90,28 +94,33 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
           const [lx, ly] = pt(a, R + node + 12);
           const cos = Math.cos(a);
           const anchor = Math.abs(cos) < 0.3 ? 'middle' : cos > 0 ? 'start' : 'end';
-          const role = m === me ? 'me' : m === checker ? 'checker' : m === checks ? 'checks' : '';
+          const role = m === focus ? 'focus' : m === checker ? 'checker' : m === checks ? 'checks' : '';
           const name = nameOf(g, m);
           return (
-            <g key={m} className={`cv-node ${role}`}>
-              <circle cx={x} cy={y} r={node} />
+            <g key={m} className={`cv-node ${role}${m === me ? ' self' : ''}`}
+              role="button" tabIndex={0} aria-pressed={m === focus} aria-label={name}
+              onClick={() => pick(m)}
+              onMouseEnter={() => setHover(m)} onMouseLeave={() => setHover(null)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(m); } }}>
+              <circle cx={x} cy={y} r={node + 10} className="cv-hit" />
+              {m === me && m !== focus && <circle cx={x} cy={y} r={node + 4} className="cv-ring" />}
+              <circle cx={x} cy={y} r={node} className="cv-face" />
               <text x={x} y={y} dy=".35em" textAnchor="middle" className="cv-init" style={{ fontSize: node * 0.9 }}>
                 {[...name][0]?.toUpperCase()}
               </text>
               {showNames && (
-                <text x={lx} y={ly} dy=".35em" textAnchor={anchor} className="cv-name">
-                  {name.length > 10 ? name.slice(0, 9) + '…' : name}
-                </text>
+                <text x={lx} y={ly} dy=".35em" textAnchor={anchor} className="cv-name">{cut(name, 10)}</text>
               )}
             </g>
           );
         })}
       </svg>
-      {checker && checks && (
+      {n > 2 && <p className="cv-hint">{t('Tap a name to see who checks them.')}</p>}
+      {myChecker && myChecks && (
         <figcaption>
-          <span className="cv-key checker" /> {t('{name} checks you', { name: nameOf(g, checker) })}
+          <span className="cv-key checker" /> {t('{name} checks you', { name: nameOf(g, myChecker) })}
           <span className="cv-sep" />
-          <span className="cv-key checks" /> {t('You check {name}', { name: nameOf(g, checks) })}
+          <span className="cv-key checks" /> {t('You check {name}', { name: nameOf(g, myChecks) })}
         </figcaption>
       )}
     </figure>

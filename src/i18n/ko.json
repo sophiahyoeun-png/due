@@ -367,5 +367,7 @@
  "Science": "과학",
  "Social studies": "사회",
  "History": "한국사",
- "Other": "기타"
+ "Other": "기타",
+ "Checks {name}": "{name}님을 확인",
+ "Tap a name to see who checks them.": "이름을 누르면 누가 확인하는지 보여요."
 }

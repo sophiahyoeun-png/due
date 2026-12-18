@@ -367,5 +367,7 @@
  "Science": "Sciences",
  "Social studies": "Histoire-géo",
  "History": "Histoire",
- "Other": "Autre"
+ "Other": "Autre",
+ "Checks {name}": "Vérifie {name}",
+ "Tap a name to see who checks them.": "Touchez un nom pour voir qui le vérifie."
 }

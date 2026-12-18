@@ -367,5 +367,7 @@
  "Science": "科学",
  "Social studies": "社会",
  "History": "历史",
- "Other": "其他"
+ "Other": "其他",
+ "Checks {name}": "检查{name}",
+ "Tap a name to see who checks them.": "点名字可以看到谁检查谁。"
 }

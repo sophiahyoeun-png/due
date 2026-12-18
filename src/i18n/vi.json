@@ -367,5 +367,7 @@
  "Science": "Khoa học",
  "Social studies": "Xã hội",
  "History": "Lịch sử",
- "Other": "Khác"
+ "Other": "Khác",
+ "Checks {name}": "Kiểm tra {name}",
+ "Tap a name to see who checks them.": "Chạm vào tên để xem ai kiểm tra họ."
 }

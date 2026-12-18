@@ -367,5 +367,7 @@
  "Science": "วิทยาศาสตร์",
  "Social studies": "สังคมศึกษา",
  "History": "ประวัติศาสตร์",
- "Other": "อื่นๆ"
+ "Other": "อื่นๆ",
+ "Checks {name}": "ตรวจของ {name}",
+ "Tap a name to see who checks them.": "แตะชื่อเพื่อดูว่าใครตรวจของเขา"
 }

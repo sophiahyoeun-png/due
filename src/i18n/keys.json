@@ -367,5 +367,7 @@
  "Science",
  "Social studies",
  "History",
- "Other"
+ "Other",
+ "Checks {name}",
+ "Tap a name to see who checks them."
 ]

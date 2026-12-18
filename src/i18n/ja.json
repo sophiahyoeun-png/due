@@ -367,5 +367,7 @@
  "Science": "理科",
  "Social studies": "社会",
  "History": "歴史",
- "Other": "その他"
+ "Other": "その他",
+ "Checks {name}": "{name}さんをチェック",
+ "Tap a name to see who checks them.": "名前をタップすると、誰がチェックするか見られます。"
 }

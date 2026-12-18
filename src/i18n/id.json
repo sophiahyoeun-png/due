@@ -367,5 +367,7 @@
  "Science": "IPA",
  "Social studies": "IPS",
  "History": "Sejarah",
- "Other": "Lainnya"
+ "Other": "Lainnya",
+ "Checks {name}": "Memeriksa {name}",
+ "Tap a name to see who checks them.": "Ketuk nama untuk melihat siapa yang memeriksanya."
 }
