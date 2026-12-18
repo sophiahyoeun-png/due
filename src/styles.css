@@ -400,17 +400,17 @@ body { font-weight: 500; }
 /* the check circle, drawn */
 .cv { margin: 0; }
 .cv svg { width: 100%; max-width: 380px; display: block; margin: 0 auto; overflow: visible; }
-.cv-arc { fill: none; stroke: var(--line); stroke-width: 2; }
-.cv-arc.hot { stroke: var(--text); stroke-width: 2.5; }
-.cv-head { fill: var(--line); }
-.cv-head.hot { fill: var(--text); }
-.cv-node circle { fill: var(--soft); stroke: var(--line); stroke-width: 1.5; }
-.cv-node .cv-init { fill: var(--text); font-weight: 700; }
-.cv-node.me circle { fill: var(--text); stroke: var(--text); }
+.cv-dot { opacity: .85; }
+.cv-dot.hot { opacity: 1; }
+.cv-orb { opacity: 1; }
+.cv-center { fill: var(--bg); font-size: 15px; font-weight: 700; letter-spacing: -.3px; }
+.cv-node circle { fill: var(--sand); }
+.cv-node .cv-init { fill: var(--sand-ink); font-weight: 700; }
+.cv-node.me circle { fill: var(--text); }
 .cv-node.me .cv-init { fill: var(--bg); }
-.cv-node.checker circle { fill: var(--sage); stroke: var(--sage); }
+.cv-node.checker circle { fill: var(--sage); }
 .cv-node.checker .cv-init { fill: var(--sage-ink); }
-.cv-node.checks circle { fill: var(--yellow); stroke: var(--yellow); }
+.cv-node.checks circle { fill: var(--yellow); }
 .cv-node.checks .cv-init { fill: var(--yellow-ink); }
 .cv-name { fill: var(--text); font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
 .cv-node.me .cv-name { font-weight: 800; }
