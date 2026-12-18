@@ -37,9 +37,26 @@ function detect(): string {
   return LANGS.some((l) => l.code === nav) ? nav : 'en';
 }
 
+/** A clean, slightly bold font for each writing system; only the one in use is downloaded. */
+const FONTS: Record<string, string> = {
+  ko: 'Noto+Sans+KR:wght@400;500;600;700;800',
+  ja: 'Noto+Sans+JP:wght@400;500;600;700;800',
+  zh: 'Noto+Sans+SC:wght@400;500;600;700;800',
+  th: 'Noto+Sans+Thai:wght@400;500;600;700;800',
+};
+function loadFont(code: string) {
+  if (typeof document === 'undefined' || !FONTS[code]) return;
+  const id = `font-${code}`;
+  if (document.getElementById(id)) return;
+  const l = document.createElement('link');
+  l.id = id; l.rel = 'stylesheet';
+  l.href = `https://fonts.googleapis.com/css2?family=${FONTS[code]}&display=swap`;
+  document.head.appendChild(l);
+}
+
 let lang = detect();
 const listeners = new Set<() => void>();
-if (typeof document !== 'undefined') document.documentElement.lang = lang;
+if (typeof document !== 'undefined') { document.documentElement.lang = lang; loadFont(lang); }
 
 export const getLang = () => lang;
 
@@ -50,6 +67,7 @@ export function setLang(code: string) {
   lang = code;
   try { localStorage.setItem(KEY, code); } catch { /* ignore */ }
   document.documentElement.lang = code;
+  loadFont(code);
   listeners.forEach((f) => f());
 }
 

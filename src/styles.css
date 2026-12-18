@@ -379,3 +379,13 @@ label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-w
 :lang(ja) :is(h1, h2, h3, .hero, .row-title, .ex .t, .sheet-title):not(.wordmark),
 :lang(zh) :is(h1, h2, h3, .hero, .row-title, .ex .t, .sheet-title):not(.wordmark),
 :lang(th) :is(h1, h2, h3, .hero, .row-title, .ex .t, .sheet-title):not(.wordmark) { letter-spacing: -0.02em; }
+
+/* fonts per language: simple and a bit bold */
+html:lang(ko) { --font: "Inter Tight", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; }
+html:lang(ja) { --font: "Inter Tight", "Noto Sans JP", "Hiragino Sans", sans-serif; }
+html:lang(zh) { --font: "Inter Tight", "Noto Sans SC", "PingFang SC", sans-serif; }
+html:lang(th) { --font: "Inter Tight", "Noto Sans Thai", sans-serif; }
+body { font-weight: 500; }
+:lang(ko) body, :lang(ja) body, :lang(zh) body, :lang(th) body { font-weight: 500; }
+.muted, .small, .hint, .row-sub, .ex .l { font-weight: 500; }
+:lang(ko) :is(h1, h2, h3, .wt h2, .hero), :lang(ja) :is(h1, h2, h3, .wt h2, .hero), :lang(zh) :is(h1, h2, h3, .wt h2, .hero), :lang(th) :is(h1, h2, h3, .wt h2, .hero) { font-weight: 800; }
