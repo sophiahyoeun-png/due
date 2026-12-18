@@ -41,7 +41,8 @@ code { background: var(--soft); padding: 1px 6px; border-radius: 6px; }
 strong, .strong { font-weight: 600; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 
-.wordmark { font-weight: 800; font-size: 34px; letter-spacing: -1.5px; margin: 0; }
+.wordmark { font-weight: 800; font-size: 34px; letter-spacing: -1.5px; margin: 0; display: inline-flex; align-items: center; gap: 0.22em; }
+.wordmark::before { content: ""; width: 0.9em; height: 0.9em; flex: none; background: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"%3E %3Crect width="512" height="512" rx="112" fill="%23111"/%3E %3Crect x="96" y="98" width="320" height="170" rx="44" fill="%23d8bf9f"/%3E %3Crect x="96" y="176" width="320" height="170" rx="44" fill="%23a3b7aa"/%3E %3Crect x="96" y="254" width="320" height="160" rx="44" fill="%23e9df7a"/%3E %3Cpath d="M206 334 l34 34 l70 -72" fill="none" stroke="%23111" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/%3E %3C/svg%3E') center / contain no-repeat; }
 .wordmark.big { font-size: 88px; line-height: .9; letter-spacing: -5px; text-align: left; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }

@@ -122,13 +122,3 @@ Each report has the group, to-do and photo id. Delete the photo document there i
 - If someone deletes their account, the circle closes up without them. Their old to-dos leave the ledger.
 - Streaks are counted (shown on the Group and Me tabs).
 
-## An address without "github" in it (optional, free)
-
-The same site can also live at `https://due-app-f82f6.web.app` (Firebase Hosting).
-
-1. Firebase console → ⚙ *Project settings* → *Service accounts* → **Generate new private key**. A `.json` file downloads.
-2. GitHub repo → *Settings* → *Secrets and variables* → *Actions* → **New repository secret**.
-   Name: `FIREBASE_SERVICE_ACCOUNT`. Value: open the `.json` file in Notepad, copy everything, paste. Save. Then delete the file.
-3. *Actions* → *Website* → **Run workflow**. When it is green, the site is at `https://due-app-f82f6.web.app`.
-4. Nicer name (optional): Firebase → *Hosting* → **Add another site** (e.g. `due-friends`), then add a repository **variable**
-   `FIREBASE_SITE` = `due-friends` and run the workflow again → `https://due-friends.web.app`.
