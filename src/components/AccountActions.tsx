@@ -4,6 +4,7 @@ import { auth } from '../firebase';
 import { deleteAccount, usesPassword } from '../data';
 import { errText } from '../ui';
 import { t } from '../i18n';
+import { PasswordInput } from './PasswordInput';
 
 /** Log out + "Delete my account" (with password check). Shown on every signed-in screen. */
 export function AccountActions({ user, groupId }: { user: User; groupId: string | null }) {
@@ -36,7 +37,7 @@ export function AccountActions({ user, groupId }: { user: User; groupId: string 
             {t('This removes your login, your profile, your to-dos and your photos, and takes you out of the group. It cannot be undone.')}
           </p>
           {usesPassword(user) ? (
-            <input type="password" placeholder={t('Your password')} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            <PasswordInput placeholder={t('Your password')} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           ) : (
             <p className="muted small">{t("Google will ask you to confirm it's you.")}</p>
           )}

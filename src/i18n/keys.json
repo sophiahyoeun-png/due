@@ -318,5 +318,7 @@
  "Could not join. The group may be full (30 people) or already started.",
  "This photo is too big even after shrinking. Try another one.",
  "Could not read this photo. Try a JPG or PNG.",
- "Please agree to the Terms and Privacy Policy."
+ "Please agree to the Terms and Privacy Policy.",
+ "Show password",
+ "Hide password"
 ]

@@ -318,5 +318,7 @@
  "Could not join. The group may be full (30 people) or already started.": "Impossible de rejoindre. Le groupe est peut-être complet (30 personnes) ou déjà lancé.",
  "This photo is too big even after shrinking. Try another one.": "Cette photo est trop lourde même après réduction. Essaie-en une autre.",
  "Could not read this photo. Try a JPG or PNG.": "Impossible de lire cette photo. Essaie un JPG ou un PNG.",
- "Please agree to the Terms and Privacy Policy.": "Accepte les Conditions et la Politique de confidentialité."
+ "Please agree to the Terms and Privacy Policy.": "Accepte les Conditions et la Politique de confidentialité.",
+ "Show password": "Afficher le mot de passe",
+ "Hide password": "Masquer le mot de passe"
 }

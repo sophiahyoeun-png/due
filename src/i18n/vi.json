@@ -318,5 +318,7 @@
  "Could not join. The group may be full (30 people) or already started.": "Không thể tham gia. Nhóm có thể đã đủ người (30 người) hoặc đã bắt đầu.",
  "This photo is too big even after shrinking. Try another one.": "Ảnh này vẫn quá lớn dù đã thu nhỏ. Hãy thử ảnh khác.",
  "Could not read this photo. Try a JPG or PNG.": "Không đọc được ảnh này. Hãy thử ảnh JPG hoặc PNG.",
- "Please agree to the Terms and Privacy Policy.": "Vui lòng đồng ý với Điều khoản và Chính sách quyền riêng tư."
+ "Please agree to the Terms and Privacy Policy.": "Vui lòng đồng ý với Điều khoản và Chính sách quyền riêng tư.",
+ "Show password": "Hiện mật khẩu",
+ "Hide password": "Ẩn mật khẩu"
 }

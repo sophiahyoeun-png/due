@@ -318,5 +318,7 @@
  "Could not join. The group may be full (30 people) or already started.": "เข้าร่วมไม่ได้ กลุ่มอาจเต็มแล้ว (30 คน) หรือเริ่มไปแล้ว",
  "This photo is too big even after shrinking. Try another one.": "รูปนี้ใหญ่เกินไปแม้ย่อขนาดแล้ว ลองรูปอื่น",
  "Could not read this photo. Try a JPG or PNG.": "อ่านรูปนี้ไม่ได้ ลองใช้ JPG หรือ PNG",
- "Please agree to the Terms and Privacy Policy.": "โปรดยอมรับข้อกำหนดการใช้งานและนโยบายความเป็นส่วนตัว"
+ "Please agree to the Terms and Privacy Policy.": "โปรดยอมรับข้อกำหนดการใช้งานและนโยบายความเป็นส่วนตัว",
+ "Show password": "แสดงรหัสผ่าน",
+ "Hide password": "ซ่อนรหัสผ่าน"
 }

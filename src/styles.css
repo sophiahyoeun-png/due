@@ -389,3 +389,10 @@ body { font-weight: 500; }
 :lang(ko) body, :lang(ja) body, :lang(zh) body, :lang(th) body { font-weight: 500; }
 .muted, .small, .hint, .row-sub, .ex .l { font-weight: 500; }
 :lang(ko) :is(h1, h2, h3, .wt h2, .hero), :lang(ja) :is(h1, h2, h3, .wt h2, .hero), :lang(zh) :is(h1, h2, h3, .wt h2, .hero), :lang(th) :is(h1, h2, h3, .wt h2, .hero) { font-weight: 800; }
+
+/* password box with an eye button */
+.pw-field { position: relative; }
+.pw-field > input { width: 100%; padding-right: 52px; }
+.pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 50%;
+  background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.pw-eye:hover, .pw-eye[aria-pressed="true"] { color: var(--text); }

@@ -6,6 +6,7 @@ import { LangPicker } from '../components/LangPicker';
 import { pendingInvite } from '../invite';
 import { LegalLinks, LegalSheet } from '../components/Legal';
 import { UsernameField } from '../components/UsernameField';
+import { PasswordInput } from '../components/PasswordInput';
 import { emailSuggestion, passwordProblem } from '../logic/signup';
 
 export function AuthScreen() {
@@ -91,8 +92,7 @@ export function AuthScreen() {
           {fix && (
             <p className="hint">{tn('Did you mean {email}?', { email: <button type="button" className="link" onClick={() => setEmail(fix)}>{fix}</button> })}</p>
           )}
-          <input
-            type="password"
+          <PasswordInput
             placeholder={signup ? t('Password (8+ with a letter and a number)') : t('Password')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
