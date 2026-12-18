@@ -111,6 +111,7 @@ label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-w
 }
 .btn:active:not(:disabled) { transform: scale(0.96); }
 .btn.block { width: 100%; display: block; margin-top: 4px; }
+.btn > svg { vertical-align: -5px; margin: 0 6px 0 -4px; }
 .btn.primary, .btn.dark { background: var(--blk); border-color: var(--blk); color: var(--onblk); padding: 14px 22px; }
 .btn.dark { margin-top: 10px; }
 .btn.danger { background: var(--terra); border-color: var(--terra); color: var(--terra-ink); }

@@ -315,7 +315,7 @@
  "That username is taken.": "そのユーザー名は使われています。",
  "Type your name (40 characters max).": "名前を入力してください（最大40文字）。",
  "No group with that code.": "そのコードのグループはありません。",
- "Could not join. The group may be full (30 people) or already started.": "参加できませんでした。グループが満員（30人）か、すでに開始している可能性があります。",
+ "Could not join. The group may be full (40 people) or already started.": "参加できませんでした。グループが満員（40人）か、すでに開始している可能性があります。",
  "This photo is too big even after shrinking. Try another one.": "縮小しても写真が大きすぎます。別の写真を試してください。",
  "Could not read this photo. Try a JPG or PNG.": "この写真を読み込めませんでした。JPGかPNGを試してください。",
  "Please agree to the Terms and Privacy Policy.": "利用規約とプライバシーポリシーに同意してください。",

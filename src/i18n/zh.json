@@ -315,7 +315,7 @@
  "That username is taken.": "这个用户名已被占用。",
  "Type your name (40 characters max).": "请输入你的名字（最多 40 个字符）。",
  "No group with that code.": "没有使用该邀请码的小组。",
- "Could not join. The group may be full (30 people) or already started.": "无法加入。小组可能已满（30 人）或已经开始。",
+ "Could not join. The group may be full (40 people) or already started.": "无法加入。小组可能已满（40 人）或已经开始。",
  "This photo is too big even after shrinking. Try another one.": "这张照片压缩后还是太大。换一张试试。",
  "Could not read this photo. Try a JPG or PNG.": "无法读取这张照片。试试 JPG 或 PNG。",
  "Please agree to the Terms and Privacy Policy.": "请同意使用条款和隐私政策。",

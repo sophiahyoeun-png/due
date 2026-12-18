@@ -7,7 +7,7 @@ export const GRACE_MS = 6 * HOUR; // one resubmit allowed within 6h of a rejecti
 export const DELETE_WINDOW_MS = 10 * 60 * 1000; // a to-do can be deleted for 10 min after creating (typo fix)
 export const MAX_PHOTO_CHARS = 700_000;
 export const MIN_MEMBERS = 2;
-export const MAX_MEMBERS = 30;
+export const MAX_MEMBERS = 40;
 
 export type Kind = 'daily' | 'long';
 export type StoredStatus = 'planned' | 'submitted' | 'approved' | 'rejected';
@@ -76,7 +76,7 @@ export function circleOf(members: string[], teacherId?: string | null): string[]
   return teacherId ? members.filter((m) => m !== teacherId) : members;
 }
 
-/** At least 2 in the circle (at most 30) and every member signed, the teacher too. */
+/** At least 2 in the circle (at most 40) and every member signed, the teacher too. */
 export function canStartGroup(members: string[], signatures: Record<string, boolean>, teacherId?: string | null): boolean {
   const circle = circleOf(members, teacherId);
   return (

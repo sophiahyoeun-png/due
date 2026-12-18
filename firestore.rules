@@ -83,8 +83,8 @@ service cloud.firestore {
     function circle(d) {
       return d.get('teacherId', null) == null ? d.members : d.members.removeAll([d.teacherId]);
     }
-    // A class has room for 30 students plus the teacher.
-    function maxMembers(d) { return d.get('teacherId', null) == null ? 30 : 31; }
+    // A class has room for 40 students plus the teacher.
+    function maxMembers(d) { return d.get('teacherId', null) == null ? 40 : 41; }
 
     // verifierOf[m[i]] must be m[i-1], and the first one is checked by the last one.
     function circleOk(m, v) {
@@ -119,7 +119,17 @@ service cloud.firestore {
         && (n < 27 || v[m[26]] == m[25])
         && (n < 28 || v[m[27]] == m[26])
         && (n < 29 || v[m[28]] == m[27])
-        && (n < 30 || v[m[29]] == m[28]);
+        && (n < 30 || v[m[29]] == m[28])
+        && (n < 31 || v[m[30]] == m[29])
+        && (n < 32 || v[m[31]] == m[30])
+        && (n < 33 || v[m[32]] == m[31])
+        && (n < 34 || v[m[33]] == m[32])
+        && (n < 35 || v[m[34]] == m[33])
+        && (n < 36 || v[m[35]] == m[34])
+        && (n < 37 || v[m[36]] == m[35])
+        && (n < 38 || v[m[37]] == m[36])
+        && (n < 39 || v[m[38]] == m[37])
+        && (n < 40 || v[m[39]] == m[38]);
     }
 
     match /groups/{gid} {
@@ -186,11 +196,11 @@ service cloud.firestore {
         && (!(me() in request.resource.data.get('memberHandles', {}))
             || myHandle(request.resource.data.memberHandles[me()]));
 
-      // 4) Owner starts the group: 2-30 in the circle, everyone signed, rules locked from now on.
+      // 4) Owner starts the group: 2-40 in the circle, everyone signed, rules locked from now on.
       allow update: if verified()
         && resource.data.status == 'forming'
         && me() == resource.data.ownerId
-        && circle(resource.data).size() >= 2 && circle(resource.data).size() <= 30
+        && circle(resource.data).size() >= 2 && circle(resource.data).size() <= 40
         && resource.data.signatures.keys().hasAll(resource.data.members)
         && changedOnly(['status', 'startedAt', 'verifierOf'])
         && request.resource.data.status == 'active'

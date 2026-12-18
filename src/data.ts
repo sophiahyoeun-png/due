@@ -288,7 +288,7 @@ export async function joinGroup(user: User, myName: string, rawCode: string, myH
       ...(myHandle ? { [`memberHandles.${user.uid}`]: myHandle } : {}),
     });
   } catch {
-    throw new Error('Could not join. The group may be full (30 people) or already started.');
+    throw new Error('Could not join. The group may be full (40 people) or already started.');
   }
   await updateDoc(doc(db, 'users', user.uid), { groupId });
 }

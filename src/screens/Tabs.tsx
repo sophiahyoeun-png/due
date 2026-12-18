@@ -8,7 +8,7 @@ import {
 import { AccountActions } from '../components/AccountActions';
 import { LegalLinks } from '../components/Legal';
 import { PalettePicker } from '../components/PalettePicker';
-import { Avatar, dayLabel, Handle, errText, formatAmount, nameOf, penaltyText, RulesList, TodoRow } from '../ui';
+import { Avatar, dayLabel, Icon, Handle, errText, formatAmount, nameOf, penaltyText, RulesList, TodoRow } from '../ui';
 import { locale, t as tr, tn } from '../i18n';
 import { LangPicker } from '../components/LangPicker';
 import { CircleView } from '../components/CircleView';
@@ -258,7 +258,7 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
           {tr('Checked by {name}.', { name: nameOf(g, verifierFor(order, me)) })} {tr('You can delete a to-do only in the first 10 minutes.')}
         </p>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary block" disabled={busy || !title.trim()}>{tr('Add')}</button>
+        <button className="btn primary block" disabled={busy || !title.trim()}><Icon name="plus" size={20} />{tr('Add')}</button>
       </form>
 
       <List title="Today" items={todayList} now={now} open={open} empty={canToday ? tr('Plan before {time}.', { time: `${g.rules.planByHour}:00` }) : tr('Nothing planned for today.')} />

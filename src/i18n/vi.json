@@ -315,7 +315,7 @@
  "That username is taken.": "Tên người dùng đó đã có người dùng.",
  "Type your name (40 characters max).": "Hãy nhập tên của bạn (tối đa 40 ký tự).",
  "No group with that code.": "Không có nhóm nào với mã đó.",
- "Could not join. The group may be full (30 people) or already started.": "Không thể tham gia. Nhóm có thể đã đủ người (30 người) hoặc đã bắt đầu.",
+ "Could not join. The group may be full (40 people) or already started.": "Không thể tham gia. Nhóm có thể đã đủ người (40 người) hoặc đã bắt đầu.",
  "This photo is too big even after shrinking. Try another one.": "Ảnh này vẫn quá lớn dù đã thu nhỏ. Hãy thử ảnh khác.",
  "Could not read this photo. Try a JPG or PNG.": "Không đọc được ảnh này. Hãy thử ảnh JPG hoặc PNG.",
  "Please agree to the Terms and Privacy Policy.": "Vui lòng đồng ý với Điều khoản và Chính sách quyền riêng tư.",

@@ -315,7 +315,7 @@
  "That username is taken.": "Esse nome de usuário já está em uso.",
  "Type your name (40 characters max).": "Digite seu nome (máx. 40 caracteres).",
  "No group with that code.": "Nenhum grupo com esse código.",
- "Could not join. The group may be full (30 people) or already started.": "Não foi possível entrar. O grupo pode estar cheio (30 pessoas) ou já ter começado.",
+ "Could not join. The group may be full (40 people) or already started.": "Não foi possível entrar. O grupo pode estar cheio (40 pessoas) ou já ter começado.",
  "This photo is too big even after shrinking. Try another one.": "Esta foto é grande demais mesmo depois de reduzida. Tente outra.",
  "Could not read this photo. Try a JPG or PNG.": "Não foi possível ler esta foto. Tente um JPG ou PNG.",
  "Please agree to the Terms and Privacy Policy.": "Concorde com os Termos e a Política de Privacidade.",
