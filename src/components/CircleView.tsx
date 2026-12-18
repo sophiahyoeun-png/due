@@ -1,4 +1,4 @@
-import { ReactElement, useState } from 'react';
+import { CSSProperties, PointerEvent, ReactElement, useRef, useState } from 'react';
 import { Group } from '../data';
 import { personCheckedBy, verifierFor } from '../logic/rules';
 import { nameOf } from '../ui';
@@ -11,6 +11,9 @@ const rand = (a: number, b: number) => {
 };
 
 const TRAIL = ['sand', 'gray', 'terra', 'sage', 'yellow'];
+/** How far (px) an element drifts with the pointer; bigger = feels closer. */
+const depth = (d: number) => ({ '--d': d } as CSSProperties);
+
 const cut = (s: string, n: number) => ([...s].length > n ? [...s].slice(0, n - 1).join('') + '…' : s);
 
 /**
@@ -23,7 +26,18 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
   const n = order.length;
   const [picked, setPicked] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
+  const svg = useRef<SVGSVGElement>(null);
   if (n === 0) return null;
+
+  // Parallax: the pointer position (-1..1) goes into CSS variables, no re-render.
+  const move = (e: PointerEvent<SVGSVGElement>) => {
+    const el = svg.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', (((e.clientX - r.left) / r.width - 0.5) * 2).toFixed(3));
+    el.style.setProperty('--my', (((e.clientY - r.top) / r.height - 0.5) * 2).toFixed(3));
+  };
+  const rest = () => { svg.current?.style.setProperty('--mx', '0'); svg.current?.style.setProperty('--my', '0'); };
 
   const inCircle = order.includes(me);
   const focus = hover ?? (picked && order.includes(picked) ? picked : inCircle ? me : order[0]);
@@ -55,9 +69,11 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
         const size = (2 + f * 4) * (0.6 + rand(j, i) * 0.75);
         const tone = role === 'in' ? 'sage' : role === 'out' ? 'yellow' : TRAIL[Math.floor(rand(i + 3, j + 7) * TRAIL.length)];
         dots.push(
-          <circle key={`${i}-${j}`} cx={x.toFixed(1)} cy={y.toFixed(1)} r={size.toFixed(2)}
-            className={`cv-dot${role ? ' hot' : ''}`}
-            style={{ fill: `var(--${tone})`, animationDelay: role ? `${(j / k) * 1.2}s` : undefined }} />,
+          <g key={`${i}-${j}`} className="cv-par" style={depth(2 + rand(i + 11, j + 5) * 8)}>
+            <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r={size.toFixed(2)}
+              className={`cv-dot${role ? ' hot' : ''}`}
+              style={{ fill: `var(--${tone})`, animationDelay: role ? `${(j / k) * 1.2}s` : undefined }} />
+          </g>,
         );
       }
     });
@@ -68,9 +84,20 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
 
   return (
     <figure className="cv">
-      <svg viewBox="-50 -20 400 340" role="group"
+      <svg ref={svg} viewBox="-50 -20 400 340" role="group" onPointerMove={move} onPointerLeave={rest}
         aria-label={order.map((m, i) => `${nameOf(g, m)} → ${nameOf(g, order[(i + 1) % n])}`).join(', ')}>
-        <circle cx="150" cy="150" r={disc} className="cv-orb" />
+        <defs>
+          <filter id="cv-shade" x="-50%" y="-50%" width="200%" height="200%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#000" floodOpacity=".16" />
+          </filter>
+          <filter id="cv-shade-big" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="10" stdDeviation="9" floodColor="#000" floodOpacity=".2" />
+          </filter>
+        </defs>
+        <g className="cv-par" style={depth(-5)}>
+          <circle cx="150" cy="150" r={disc} className="cv-orb" filter="url(#cv-shade-big)" />
+        </g>
+        <g className="cv-par" style={depth(-8)}>
         <g className="cv-center" key={focus}>
           <text x="150" y={checker ? 124 : 146} dy=".35em" textAnchor="middle" className="cv-c-name">
             {cut(nameOf(g, focus), 9)}
@@ -85,6 +112,7 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
             </>
           )}
         </g>
+        </g>
 
         {dots}
 
@@ -97,20 +125,22 @@ export function CircleView({ g, order, me }: { g: Group; order: string[]; me: st
           const role = m === focus ? 'focus' : m === checker ? 'checker' : m === checks ? 'checks' : '';
           const name = nameOf(g, m);
           return (
-            <g key={m} className={`cv-node ${role}${m === me ? ' self' : ''}`}
+            <g key={m} className="cv-par" style={depth(9 + rand(i, 2) * 5)}>
+            <g className={`cv-node ${role}${m === me ? ' self' : ''}`}
               role="button" tabIndex={0} aria-pressed={m === focus} aria-label={name}
               onClick={() => pick(m)}
               onMouseEnter={() => setHover(m)} onMouseLeave={() => setHover(null)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(m); } }}>
               <circle cx={x} cy={y} r={node + 10} className="cv-hit" />
               {m === me && m !== focus && <circle cx={x} cy={y} r={node + 4} className="cv-ring" />}
-              <circle cx={x} cy={y} r={node} className="cv-face" />
+              <circle cx={x} cy={y} r={node} className="cv-face" filter="url(#cv-shade)" />
               <text x={x} y={y} dy=".35em" textAnchor="middle" className="cv-init" style={{ fontSize: node * 0.9 }}>
                 {[...name][0]?.toUpperCase()}
               </text>
               {showNames && (
                 <text x={lx} y={ly} dy=".35em" textAnchor={anchor} className="cv-name">{cut(name, 10)}</text>
               )}
+            </g>
             </g>
           );
         })}
