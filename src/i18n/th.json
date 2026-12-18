@@ -380,5 +380,9 @@
  "Didn't check": "ไม่ได้ตรวจ",
  "No finished to-dos yet.": "ยังไม่มีสิ่งที่ทำเสร็จ",
  "{n} of {total} done": "ทำแล้ว {n} จาก {total}",
- "Missed checks: {n}": "พลาดการตรวจ: {n}"
+ "Missed checks: {n}": "พลาดการตรวจ: {n}",
+ "Group fund": "เงินกองกลาง",
+ "{amount} still to come": "ยังจะเข้ามาอีก {amount}",
+ "Who paid the most": "ใครจ่ายมากที่สุด",
+ "Nobody has paid yet.": "ยังไม่มีใครจ่าย"
 }

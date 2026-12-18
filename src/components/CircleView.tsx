@@ -37,8 +37,6 @@ export function CircleView({ g, order, me, todos, now }: { g: Group; order: stri
   const fChecker = n > 1 ? verifierFor(order, focus) : null;
   const fChecks = n > 1 ? personCheckedBy(order, focus) : null;
   const rec = todos && now ? achievement(todos, focus, now) : null;
-  const myChecker = inCircle && n > 1 ? verifierFor(order, me) : null;
-  const myChecks = inCircle && n > 1 ? personCheckedBy(order, me) : null;
 
   const R = 122;
   const spacing = (2 * Math.PI * R) / n;
@@ -84,20 +82,19 @@ export function CircleView({ g, order, me, todos, now }: { g: Group; order: stri
         <g className="cv-center" key={focus}>
           <text x={C} y={rec ? 96 : 122} dy=".35em" textAnchor="middle" className="cv-c-name">{cut(nameOf(g, focus), 9)}</text>
           {rec && (rec.pct === null
-            ? <text x={C} y={136} dy=".35em" textAnchor="middle" className="cv-c-sub">{t('No finished to-dos yet.')}</text>
+            ? <text x={C} y={134} dy=".35em" textAnchor="middle" className="cv-c-pct">–</text>
             : <>
               <text x={C} y={134} dy=".35em" textAnchor="middle" className="cv-c-pct">{rec.pct}%</text>
-              <text x={C} y={160} dy=".35em" textAnchor="middle" className="cv-c-sub">{t('{n} of {total} done', { n: rec.done, total: rec.total })}</text>
+              <text x={C} y={160} dy=".35em" textAnchor="middle" className="cv-c-sub">{`${rec.done}/${rec.total}`}</text>
             </>)}
           {!rec && focus === me && <text x={C} y={142} dy=".35em" textAnchor="middle" className="cv-c-sub">{t('(you)')}</text>}
           {fChecker && fChecks && (
-            <>
-              <text x={C} y={rec ? 184 : 168} dy=".35em" textAnchor="middle" className="cv-c-line">{t('Checked by {name}', { name: cut(nameOf(g, fChecker), 8) })}</text>
-              <text x={C} y={rec ? 201 : 186} dy=".35em" textAnchor="middle" className="cv-c-line">{t('Checks {name}', { name: cut(nameOf(g, fChecks), 8) })}</text>
-            </>
+            <text x={C} y={rec ? 188 : 172} dy=".35em" textAnchor="middle" className="cv-c-line">
+              {cut(nameOf(g, fChecker), 7)} → <tspan fontWeight="800">{cut(nameOf(g, focus), 7)}</tspan> → {cut(nameOf(g, fChecks), 7)}
+            </text>
           )}
           {rec && rec.unchecked > 0 && (
-            <text x={C} y={220} dy=".35em" textAnchor="middle" className="cv-c-warn">{t('Missed checks: {n}', { n: rec.unchecked })}</text>
+            <text x={C} y={210} dy=".35em" textAnchor="middle" className="cv-c-warn">{t('Missed checks: {n}', { n: rec.unchecked })}</text>
           )}
         </g>
 
@@ -106,7 +103,6 @@ export function CircleView({ g, order, me, todos, now }: { g: Group; order: stri
           const [x, y] = pt(a);
           const size = sizes[i];
           const [px, py] = push(x, y);
-          const moving = Math.hypot(px, py) > 0.5; // pushed by the pointer: grey
           const [lx, ly] = pt(a, R + size + 10);
           const cos = Math.cos(a);
           const anchor = Math.abs(cos) < 0.3 ? 'middle' : cos > 0 ? 'start' : 'end';
@@ -114,7 +110,7 @@ export function CircleView({ g, order, me, todos, now }: { g: Group; order: stri
           const name = nameOf(g, m);
           return (
             <g key={m} className="cv-move" style={{ transform: `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)` }}>
-              <g className={`cv-node ${role}${m === me ? ' self' : ''}${moving || m === hover ? ' moving' : ''}`}
+              <g className={`cv-node ${role}${m === me ? ' self' : ''}${m === hover ? ' touch' : ''}`}
                 role="button" tabIndex={0} aria-pressed={m === sel} aria-label={name}
                 onClick={() => pick(m)}
                 onMouseEnter={() => setHover(m)} onMouseLeave={() => setHover(null)}
@@ -132,14 +128,6 @@ export function CircleView({ g, order, me, todos, now }: { g: Group; order: stri
           );
         })}
       </svg>
-      {n > 2 && <p className="cv-hint">{t('Tap a name to see who checks them.')}</p>}
-      {myChecker && myChecks && (
-        <figcaption>
-          {t('{name} checks you', { name: nameOf(g, myChecker) })}
-          <span className="cv-sep">·</span>
-          {t('You check {name}', { name: nameOf(g, myChecks) })}
-        </figcaption>
-      )}
     </figure>
   );
 }

@@ -433,7 +433,13 @@ body { font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .cv-move { transition: none; } }
 .remind { display: flex; align-items: center; gap: 12px; background: var(--yellow); color: var(--yellow-ink); border-radius: 18px; padding: 12px 14px; margin: 12px auto 0; max-width: 680px; font-size: 14px; font-weight: 600; }
 .remind span { flex: 1; }
-.cv-node.moving .cv-face { fill: #696969; transform: scale(1.06); }
-.cv-node.moving .cv-init { fill: #fff; }
+.cv-node.touch .cv-face { fill: #696969; transform: scale(1.06); }
+.cv-node.touch .cv-init { fill: #fff; }
 .cv-node.focus .cv-face { fill: #302e2f; transform: scale(1.12); }
 .cv-node.focus .cv-init { fill: #fff; }
+.fund .big-money { font-size: 56px; font-weight: 800; letter-spacing: -2.5px; line-height: 1; margin: 6px 0 4px; }
+.paid-rank { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.paid-rank li { display: grid; grid-template-columns: 22px 1fr auto; gap: 4px 10px; align-items: center; font-weight: 600; }
+.paid-rank .bar { grid-column: 2 / 4; height: 8px; border-radius: 9px; background: var(--soft); overflow: hidden; }
+.paid-rank .bar span { display: block; height: 100%; background: var(--sand); border-radius: 9px; }
+.paid-rank li:first-child .bar span { background: #302e2f; }

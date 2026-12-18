@@ -380,5 +380,9 @@
  "Didn't check",
  "No finished to-dos yet.",
  "{n} of {total} done",
- "Missed checks: {n}"
+ "Missed checks: {n}",
+ "Group fund",
+ "{amount} still to come",
+ "Who paid the most",
+ "Nobody has paid yet."
 ]

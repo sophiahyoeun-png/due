@@ -380,5 +380,9 @@
  "Didn't check": "チェックしなかった",
  "No finished to-dos yet.": "終わったやることはまだありません。",
  "{n} of {total} done": "{total}件中{n}件達成",
- "Missed checks: {n}": "チェック漏れ：{n}"
+ "Missed checks: {n}": "チェック漏れ：{n}",
+ "Group fund": "グループの貯金",
+ "{amount} still to come": "あと{amount}が入る予定",
+ "Who paid the most": "いちばん払った人",
+ "Nobody has paid yet.": "まだ誰も払っていません。"
 }

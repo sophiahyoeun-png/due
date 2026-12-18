@@ -380,5 +380,9 @@
  "Didn't check": "No revisó",
  "No finished to-dos yet.": "Aún no hay tareas terminadas.",
  "{n} of {total} done": "{n} de {total} hechas",
- "Missed checks: {n}": "Revisiones perdidas: {n}"
+ "Missed checks: {n}": "Revisiones perdidas: {n}",
+ "Group fund": "Fondo del grupo",
+ "{amount} still to come": "Faltan {amount} por llegar",
+ "Who paid the most": "Quién pagó más",
+ "Nobody has paid yet.": "Nadie ha pagado aún."
 }

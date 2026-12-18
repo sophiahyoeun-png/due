@@ -380,5 +380,9 @@
  "Didn't check": "Không kiểm tra",
  "No finished to-dos yet.": "Chưa có việc nào hoàn tất.",
  "{n} of {total} done": "Xong {n}/{total}",
- "Missed checks: {n}": "Bỏ lỡ kiểm tra: {n}"
+ "Missed checks: {n}": "Bỏ lỡ kiểm tra: {n}",
+ "Group fund": "Quỹ nhóm",
+ "{amount} still to come": "Còn {amount} sắp vào",
+ "Who paid the most": "Ai đã trả nhiều nhất",
+ "Nobody has paid yet.": "Chưa ai trả."
 }

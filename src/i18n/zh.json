@@ -380,5 +380,9 @@
  "Didn't check": "没有检查",
  "No finished to-dos yet.": "还没有完成的待办。",
  "{n} of {total} done": "{total}项中完成{n}项",
- "Missed checks: {n}": "漏检：{n}"
+ "Missed checks: {n}": "漏检：{n}",
+ "Group fund": "小组基金",
+ "{amount} still to come": "还有{amount}待入账",
+ "Who paid the most": "付得最多的人",
+ "Nobody has paid yet.": "还没有人付款。"
 }

@@ -380,5 +380,9 @@
  "Didn't check": "Tidak memeriksa",
  "No finished to-dos yet.": "Belum ada tugas yang selesai.",
  "{n} of {total} done": "{n} dari {total} selesai",
- "Missed checks: {n}": "Pemeriksaan terlewat: {n}"
+ "Missed checks: {n}": "Pemeriksaan terlewat: {n}",
+ "Group fund": "Dana grup",
+ "{amount} still to come": "Masih {amount} lagi",
+ "Who paid the most": "Siapa yang bayar paling banyak",
+ "Nobody has paid yet.": "Belum ada yang bayar."
 }

@@ -274,6 +274,7 @@ export interface Balance {
   owedCount: number; // unpaid penalties
   owedAmount: number;
   paidCount: number;
+  paidAmount: number; // what this person has paid into the group fund
 }
 
 export function computeLedger(
@@ -310,6 +311,7 @@ export function computeLedger(
       owedCount: open.length,
       owedAmount: open.reduce((s, d) => s + d.amount, 0),
       paidCount: mine.length - open.length,
+      paidAmount: mine.filter((d) => d.settled).reduce((s, d) => s + d.amount, 0),
     };
   });
   return { debts, balances };

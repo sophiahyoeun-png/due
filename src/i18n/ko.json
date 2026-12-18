@@ -380,5 +380,9 @@
  "Didn't check": "확인 안 함",
  "No finished to-dos yet.": "아직 끝난 할 일이 없어요.",
  "{n} of {total} done": "{total}개 중 {n}개 완료",
- "Missed checks: {n}": "놓친 확인: {n}"
+ "Missed checks: {n}": "놓친 확인: {n}",
+ "Group fund": "모인 돈",
+ "{amount} still to come": "{amount} 더 들어올 예정",
+ "Who paid the most": "가장 많이 낸 사람",
+ "Nobody has paid yet.": "아직 낸 사람이 없어요."
 }

@@ -328,6 +328,34 @@ export function CheckTab({ g, me, todos, now, open }: TabProps) {
 
 // ---------------- Ledger ----------------
 
+/** The group fund: everything paid so far, what is still to come, and who paid the most. */
+function FundCard({ g, balances }: { g: Group; balances: { uid: string; owedAmount: number; paidAmount: number }[] }) {
+  const paid = balances.reduce((s, b) => s + b.paidAmount, 0);
+  const due = balances.reduce((s, b) => s + b.owedAmount, 0);
+  const rank = balances.filter((b) => b.paidAmount > 0).sort((a, b) => b.paidAmount - a.paidAmount);
+  const top = rank[0]?.paidAmount || 1;
+  return (
+    <section className="card fund">
+      <h3>{tr('Group fund')}</h3>
+      <div className="big-money">{formatAmount(g.rules, paid)}</div>
+      {due > 0 && <p className="muted small">{tr('{amount} still to come', { amount: formatAmount(g.rules, due) })}</p>}
+      <h3 style={{ marginTop: 18 }}>{tr('Who paid the most')}</h3>
+      {rank.length === 0 ? <p className="muted small">{tr('Nobody has paid yet.')}</p> : (
+        <ol className="paid-rank">
+          {rank.map((b, i) => (
+            <li key={b.uid}>
+              <span className="muted small">{i + 1}</span>
+              <span>{nameOf(g, b.uid)}</span>
+              <span>{formatAmount(g.rules, b.paidAmount)}</span>
+              <span className="bar"><span style={{ width: `${(b.paidAmount / top) * 100}%` }} /></span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 export function LedgerTab({ g, me, todos, now, settled }: TabProps & { settled: Set<string> }) {
   const penalty = { amount: g.rules.penaltyAmount, unit: g.rules.penaltyUnit, text: g.rules.penaltyText };
   const { debts, balances } = useMemo(() => computeLedger(todos, now, g.members, penalty, settled), [todos, now, g, settled]); // eslint-disable-line
@@ -346,8 +374,8 @@ export function LedgerTab({ g, me, todos, now, settled }: TabProps & { settled: 
       <section className="card">
         <h3>{tr('Penalty')}</h3>
         <p>{tn('{amount} per missed or failed to-do.', { amount: <b>{penaltyText(g.rules)}</b> })} <span className="muted">{g.rules.penaltyText}</span></p>
-        <p className="muted small">{tr('solid-arity only keeps the record. Paying happens outside the app; someone else marks it paid.')}</p>
       </section>
+      <FundCard g={g} balances={balances} />
       <section className="card">
         <h3>{tr('Who owes')}</h3>
         <ul className="members">
