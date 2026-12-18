@@ -384,5 +384,8 @@
  "Group fund": "Cagnotte du groupe",
  "{amount} still to come": "Encore {amount} à venir",
  "Who paid the most": "Qui a payé le plus",
- "Nobody has paid yet.": "Personne n'a encore payé."
+ "Nobody has paid yet.": "Personne n'a encore payé.",
+ "All done": "Tout fait",
+ "Not finished": "Pas fini",
+ "Nothing this day.": "Rien ce jour-là."
 }

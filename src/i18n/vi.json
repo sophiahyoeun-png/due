@@ -384,5 +384,8 @@
  "Group fund": "Quỹ nhóm",
  "{amount} still to come": "Còn {amount} sắp vào",
  "Who paid the most": "Ai đã trả nhiều nhất",
- "Nobody has paid yet.": "Chưa ai trả."
+ "Nobody has paid yet.": "Chưa ai trả.",
+ "All done": "Xong hết",
+ "Not finished": "Chưa xong",
+ "Nothing this day.": "Ngày này không có gì."
 }

@@ -384,5 +384,8 @@
  "Group fund": "グループの貯金",
  "{amount} still to come": "あと{amount}が入る予定",
  "Who paid the most": "いちばん払った人",
- "Nobody has paid yet.": "まだ誰も払っていません。"
+ "Nobody has paid yet.": "まだ誰も払っていません。",
+ "All done": "すべて完了",
+ "Not finished": "未完了",
+ "Nothing this day.": "この日は何もありません。"
 }

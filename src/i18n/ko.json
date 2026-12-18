@@ -384,5 +384,8 @@
  "Group fund": "모인 돈",
  "{amount} still to come": "{amount} 더 들어올 예정",
  "Who paid the most": "가장 많이 낸 사람",
- "Nobody has paid yet.": "아직 낸 사람이 없어요."
+ "Nobody has paid yet.": "아직 낸 사람이 없어요.",
+ "All done": "모두 완료",
+ "Not finished": "못 끝냄",
+ "Nothing this day.": "이날은 할 일이 없었어요."
 }

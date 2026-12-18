@@ -384,5 +384,8 @@
  "Group fund",
  "{amount} still to come",
  "Who paid the most",
- "Nobody has paid yet."
+ "Nobody has paid yet.",
+ "All done",
+ "Not finished",
+ "Nothing this day."
 ]

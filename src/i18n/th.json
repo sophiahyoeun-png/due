@@ -384,5 +384,8 @@
  "Group fund": "เงินกองกลาง",
  "{amount} still to come": "ยังจะเข้ามาอีก {amount}",
  "Who paid the most": "ใครจ่ายมากที่สุด",
- "Nobody has paid yet.": "ยังไม่มีใครจ่าย"
+ "Nobody has paid yet.": "ยังไม่มีใครจ่าย",
+ "All done": "ทำครบแล้ว",
+ "Not finished": "ยังไม่เสร็จ",
+ "Nothing this day.": "ไม่มีอะไรในวันนี้"
 }

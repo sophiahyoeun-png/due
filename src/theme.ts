@@ -25,6 +25,10 @@ export const PALETTES: Palette[] = [
     open: '#fff1b5', waiting: '#e4dccd', approved: '#c1dbe8', resubmit: '#f2c98a', missed: '#43302e' },
   { id: 'rodeo', name: 'Rodeo', bg: '#ebe5dc', text: '#433a29', muted: '#857b6b', line: '#d9d0c2', field: '#f7f3ec', bar: '#433a29',
     open: '#c9af95', waiting: '#aba29c', approved: '#abac97', resubmit: '#957c60', missed: '#433a29' },
+  { id: 'mono', name: 'Black & White', bg: '#ffffff', text: '#111111', muted: '#6b6b6b', line: '#e3e3e3', field: '#f4f4f4', bar: '#111111',
+    open: '#ececec', waiting: '#cfcfcf', approved: '#111111', resubmit: '#9a9a9a', missed: '#555555' },
+  { id: 'reverse', name: 'White & Black', dark: true, bg: '#0b0b0b', text: '#f5f5f5', muted: '#9a9a9a', line: '#262626', field: '#1a1a1a', bar: '#f5f5f5',
+    open: '#2b2b2b', waiting: '#4a4a4a', approved: '#f5f5f5', resubmit: '#8a8a8a', missed: '#6e6e6e' },
   { id: 'midnight', name: 'Midnight', dark: true, bg: '#111b2f', text: '#f1e9d8', muted: '#8e887f', line: '#26324d', field: '#1b2740', bar: '#cdb58e',
     open: '#cdb58e', waiting: '#8e887f', approved: '#6f7a5c', resubmit: '#d9a66b', missed: '#603a2a' },
 ];
@@ -46,7 +50,7 @@ export function savedPalette(): string {
 export function applyPalette(id: string) {
   const p = PALETTES.find((x) => x.id === id) ?? PALETTES[0];
   const root = document.documentElement;
-  const props = ['color-scheme', '--bg', '--text', '--muted', '--line', '--soft', '--field', '--blk', '--onblk', '--bar', '--bar-ink',
+  const props = ['--cv-focus', '--cv-focus-ink', 'color-scheme', '--bg', '--text', '--muted', '--line', '--soft', '--field', '--blk', '--onblk', '--bar', '--bar-ink',
     ...['sand', 'gray', 'sage', 'yellow', 'terra'].flatMap((k) => [`--${k}`, `--${k}-ink`])];
   props.forEach((k) => root.style.removeProperty(k));
   root.dataset.palette = p.id;
@@ -56,6 +60,8 @@ export function applyPalette(id: string) {
     set('color-scheme', p.dark ? 'dark' : 'light');
     set('--bg', p.bg); set('--text', p.text); set('--muted', p.muted); set('--line', p.line); set('--soft', p.line);
     set('--field', p.field); set('--blk', p.bar); set('--onblk', inkFor(p.bar)); set('--bar', p.bar); set('--bar-ink', inkFor(p.bar));
+    // On dark sets the picked circle is light, so it still stands out.
+    if (p.dark) { set('--cv-focus', p.text); set('--cv-focus-ink', p.bg); }
     const cards: [string, string][] = [['sand', p.open], ['gray', p.waiting], ['sage', p.approved], ['yellow', p.resubmit], ['terra', p.missed]];
     for (const [k, v] of cards) { set(`--${k}`, v); set(`--${k}-ink`, inkFor(v)); }
   }

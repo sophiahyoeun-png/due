@@ -384,5 +384,8 @@
  "Group fund": "Dana grup",
  "{amount} still to come": "Masih {amount} lagi",
  "Who paid the most": "Siapa yang bayar paling banyak",
- "Nobody has paid yet.": "Belum ada yang bayar."
+ "Nobody has paid yet.": "Belum ada yang bayar.",
+ "All done": "Semua selesai",
+ "Not finished": "Belum selesai",
+ "Nothing this day.": "Tidak ada apa-apa di hari ini."
 }

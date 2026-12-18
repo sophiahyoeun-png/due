@@ -384,5 +384,8 @@
  "Group fund": "Fundo do grupo",
  "{amount} still to come": "Ainda faltam {amount}",
  "Who paid the most": "Quem pagou mais",
- "Nobody has paid yet.": "Ninguém pagou ainda."
+ "Nobody has paid yet.": "Ninguém pagou ainda.",
+ "All done": "Tudo feito",
+ "Not finished": "Não terminado",
+ "Nothing this day.": "Nada neste dia."
 }

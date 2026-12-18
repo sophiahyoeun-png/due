@@ -12,6 +12,7 @@ import { Avatar, dayLabel, Handle, errText, formatAmount, nameOf, penaltyText, R
 import { locale, t as tr, tn } from '../i18n';
 import { LangPicker } from '../components/LangPicker';
 import { CircleView } from '../components/CircleView';
+import { MonthCal } from '../components/MonthCal';
 
 export interface TabProps {
   g: Group;
@@ -225,6 +226,7 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
 
   return (
     <div className="page">
+      <MonthCal g={g} me={me} todos={todos} now={now} open={open} />
       <form className="card stack" onSubmit={add}>
         <h3>{tr('Plan a to-do')}</h3>
         {isClass && (
@@ -347,7 +349,7 @@ function FundCard({ g, balances }: { g: Group; balances: { uid: string; owedAmou
               <span className="muted small">{i + 1}</span>
               <span>{nameOf(g, b.uid)}</span>
               <span>{formatAmount(g.rules, b.paidAmount)}</span>
-              <span className="bar"><span style={{ width: `${(b.paidAmount / top) * 100}%` }} /></span>
+              <span className="bar"><span className={`k${i % 5}`} style={{ width: `${(b.paidAmount / top) * 100}%` }} /></span>
             </li>
           ))}
         </ol>
