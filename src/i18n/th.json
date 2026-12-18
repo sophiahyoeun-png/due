@@ -387,5 +387,9 @@
  "Nobody has paid yet.": "ยังไม่มีใครจ่าย",
  "All done": "ทำครบแล้ว",
  "Not finished": "ยังไม่เสร็จ",
- "Nothing this day.": "ไม่มีอะไรในวันนี้"
+ "Nothing this day.": "ไม่มีอะไรในวันนี้",
+ "Details": "รายละเอียด",
+ "What did you do? Add details anytime.": "คุณทำอะไรไป? เพิ่มรายละเอียดได้ทุกเมื่อ",
+ "Saving…": "กำลังบันทึก…",
+ "Details (optional). You can change these later.": "รายละเอียด (ไม่บังคับ) แก้ไขได้ภายหลัง"
 }

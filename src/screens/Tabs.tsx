@@ -179,6 +179,7 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
   const tomorrow = addDays(today, 1);
   const canToday = canPlanFor(today, now, g.rules.planByHour);
   const [title, setTitle] = useState('');
+  const [note, setNote] = useState('');
   const [kind, setKind] = useState<Kind>('daily');
   const [day, setDay] = useState<string>(canToday ? today : tomorrow);
   const [longDay, setLongDay] = useState(addDays(today, 7));
@@ -212,12 +213,15 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
     }
     setBusy(true);
     const text = title.trim();
+    const details = note.trim();
     setTitle('');
+    setNote('');
     try {
       const d = kind === 'daily' ? effectiveDay : longDay;
-      await addTodo(g, me, text, kind, d, endOfDay(d), isClass ? subject : undefined);
+      await addTodo(g, me, text, kind, d, endOfDay(d), isClass ? subject : undefined, details || undefined);
     } catch (err) {
       setTitle(text);
+      setNote(details);
       setError(errText(err));
     } finally {
       setBusy(false);
@@ -237,6 +241,7 @@ export function MineTab({ g, me, todos, now, open }: TabProps) {
           </label>
         )}
         <input placeholder={tr('e.g. Math: 10 pages of the study guide')} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required />
+        <textarea className="field-note" rows={2} maxLength={1000} placeholder={tr('Details (optional). You can change these later.')} value={note} onChange={(e) => setNote(e.target.value)} aria-label={tr('Details')} />
         <div className="seg">
           <button type="button" className={kind === 'daily' ? 'on' : ''} onClick={() => setKind('daily')}>{tr('Daily')}</button>
           <button type="button" className={kind === 'long' ? 'on' : ''} onClick={() => setKind('long')}>{tr('Long-term')}</button>

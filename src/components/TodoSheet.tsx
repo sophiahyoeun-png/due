@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {
-  addPhoto, decide, deleteTodo, Group, Photo, removePhoto, reportPhoto, submitProof,
+  addPhoto, decide, deleteTodo, Group, Photo, removePhoto, reportPhoto, saveNote, submitProof, countExtraPhotos,
 } from '../data';
 import { useHiddenPhotos, usePhotos } from '../hooks';
 import {
@@ -27,11 +27,14 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
   const [rejecting, setRejecting] = useState(false);
   const [big, setBig] = useState<Photo | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [note, setNote] = useState(t.note ?? '');
 
   const isOwner = t.ownerId === me;
   const o = outcome(t, now);
   const round = currentRound(t);
   const editable = isOwner && canSubmit(t, now);
+  // Already sent: more photos can still be added, but not removed.
+  const addMore = isOwner && (t.status === 'submitted' || t.status === 'approved');
   const newPhotos = (photos ?? []).filter((p) => p.round === round);
   const nd = nextDeadline(t, now);
 
@@ -62,10 +65,13 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
     await run(tr('Adding photos…'), async () => {
+      let n = 0;
       for (const f of Array.from(files)) {
         const data = await shrinkPhoto(f);
         await addPhoto(g.id, t.id, me, data, round);
+        n++;
       }
+      if (addMore && n) await countExtraPhotos(g.id, t.id, n);
     });
     if (fileRef.current) fileRef.current.value = '';
   }
@@ -108,6 +114,21 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
             </span>
           )}
         </div>
+        {isOwner ? (
+          <div className="note">
+            <label htmlFor="todo-note">{tr('Details')}</label>
+            <textarea id="todo-note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)}
+              placeholder={tr('What did you do? Add details anytime.')} />
+            {note !== (t.note ?? '') && (
+              <button className="btn primary" disabled={!!busy} onClick={() => run(tr('Saving…'), () => saveNote(g.id, t.id, note))}>{tr('Save')}</button>
+            )}
+          </div>
+        ) : t.note ? (
+          <div className="note">
+            <span className="note-label">{tr('Details')}</span>
+            <p>{t.note}</p>
+          </div>
+        ) : null}
         {t.reason && (t.status === 'rejected' || t.round === 2) && (
           <p className="reason">“{t.reason}” — {nameOf(g, t.verifierId)}</p>
         )}
@@ -115,7 +136,7 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
         {photos === null && <p className="muted">{tr('Loading photos…')}</p>}
         {rounds.map((r) => {
           const list = (photos ?? []).filter((p) => p.round === r && !hidden.has(p.id));
-          if (photos && list.length === 0 && !(editable && r === round)) return null;
+          if (photos && list.length === 0 && !((editable || addMore) && r === round)) return null;
           return (
             <div key={r}>
               {rounds.length > 1 && <div className="section-label">{r === 1 ? tr('First proof') : tr('Resubmitted proof')}</div>}
@@ -130,7 +151,7 @@ export function TodoSheet({ g, t, me, now, onClose }: Props) {
                     )}
                   </div>
                 ))}
-                {editable && r === round && (
+                {(editable || addMore) && r === round && (
                   <button className="photo add" onClick={pickPhotos} disabled={!!busy}>
                     <Icon name="camera" size={28} />
                     <span>{tr('Add photos')}</span>

@@ -474,3 +474,11 @@ body { font-weight: 500; }
 .day-set { margin: 10px 0 0; }
 .day-set .row { margin-top: 0; padding-bottom: 16px; }
 .day-set .photo-grid { margin: 6px 0 4px; }
+
+/* Details: the one part of a to-do the owner can change after posting. */
+.note { margin: 14px 0 6px; }
+.note label, .note .note-label { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.note textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.4; padding: 14px 16px; border: 0; border-radius: 20px; background: var(--field); color: var(--text); resize: vertical; }
+.note p { margin: 0; white-space: pre-wrap; font-size: 16px; line-height: 1.4; }
+.note .btn { margin-top: 8px; }
+.field-note { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.4; padding: 13px 18px; border: 0; border-radius: 20px; background: var(--field); color: var(--text); resize: vertical; }

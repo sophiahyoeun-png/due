@@ -28,6 +28,7 @@ export interface Todo {
   decidedAt?: number | null;
   reason?: string;
   subject?: string; // class mode: which subject (key from SUBJECTS)
+  note?: string; // details the owner can edit any time
 }
 
 /** What a to-do really is right now, after applying deadlines and timers. */

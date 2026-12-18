@@ -236,8 +236,9 @@ service cloud.firestore {
         allow create: if isMember(gid)
           && group(gid).status == 'active'
           && request.resource.data.keys().hasOnly(
-               ['ownerId', 'verifierId', 'title', 'kind', 'day', 'deadline', 'status', 'round', 'photoCount', 'createdAt', 'subject'])
+               ['ownerId', 'verifierId', 'title', 'kind', 'day', 'deadline', 'status', 'round', 'photoCount', 'createdAt', 'subject', 'note'])
           && (!('subject' in request.resource.data) || isStr(request.resource.data.subject, 1, 20))
+          && (!('note' in request.resource.data) || isStr(request.resource.data.note, 0, 1000))
           && request.resource.data.ownerId == me()
           && request.resource.data.verifierId == group(gid).verifierOf[me()]
           && isStr(request.resource.data.title, 1, 120)
@@ -277,6 +278,20 @@ service cloud.firestore {
           && request.resource.data.photoCount is int
           && request.resource.data.photoCount >= 1;
 
+        // Owner writes details about the work, any time. The only thing they can change after posting.
+        allow update: if isMember(gid)
+          && resource.data.ownerId == me()
+          && changedOnly(['note'])
+          && isStr(request.resource.data.note, 0, 1000);
+
+        // Owner adds more photos after sending: the count can only go up.
+        allow update: if isMember(gid)
+          && resource.data.ownerId == me()
+          && resource.data.status in ['submitted', 'approved']
+          && changedOnly(['photoCount'])
+          && request.resource.data.photoCount is int
+          && request.resource.data.photoCount > resource.data.photoCount;
+
         // Verifier approves or rejects within 24h of the submit.
         allow update: if isMember(gid)
           && resource.data.verifierId == me()
@@ -304,6 +319,10 @@ service cloud.firestore {
               || (round == 2 && t.status == 'rejected' && t.round == 1
                   && request.time < t.decidedAt + duration.value(6, 'h'));
           }
+          // After sending: the owner may add more photos to the sent round, never remove them.
+          function canAddExtra(t, round) {
+            return t.status in ['submitted', 'approved'] && round == t.round;
+          }
 
           allow read: if isMember(gid);
 
@@ -317,7 +336,7 @@ service cloud.firestore {
             && request.resource.data.data.matches('^data:image/(jpeg|png|webp);base64,.*')
             && request.resource.data.round in [1, 2]
             && request.resource.data.createdAt == request.time
-            && canAddNow(todo(), request.resource.data.round);
+            && (canAddNow(todo(), request.resource.data.round) || canAddExtra(todo(), request.resource.data.round));
 
           allow update: if false;
 

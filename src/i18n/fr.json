@@ -387,5 +387,9 @@
  "Nobody has paid yet.": "Personne n'a encore payé.",
  "All done": "Tout fait",
  "Not finished": "Pas fini",
- "Nothing this day.": "Rien ce jour-là."
+ "Nothing this day.": "Rien ce jour-là.",
+ "Details": "Détails",
+ "What did you do? Add details anytime.": "Qu'avez-vous fait ? Ajoutez des détails à tout moment.",
+ "Saving…": "Enregistrement…",
+ "Details (optional). You can change these later.": "Détails (facultatif). Modifiables plus tard."
 }

@@ -387,5 +387,9 @@
  "Nobody has paid yet.": "아직 낸 사람이 없어요.",
  "All done": "모두 완료",
  "Not finished": "못 끝냄",
- "Nothing this day.": "이날은 할 일이 없었어요."
+ "Nothing this day.": "이날은 할 일이 없었어요.",
+ "Details": "자세히",
+ "What did you do? Add details anytime.": "무엇을 했나요? 언제든 자세히 적을 수 있어요.",
+ "Saving…": "저장 중…",
+ "Details (optional). You can change these later.": "자세히 (선택). 나중에 고칠 수 있어요."
 }

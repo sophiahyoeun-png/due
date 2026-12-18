@@ -387,5 +387,9 @@
  "Nobody has paid yet.": "还没有人付款。",
  "All done": "全部完成",
  "Not finished": "未完成",
- "Nothing this day.": "这天没有待办。"
+ "Nothing this day.": "这天没有待办。",
+ "Details": "详情",
+ "What did you do? Add details anytime.": "你做了什么？随时可以补充详情。",
+ "Saving…": "正在保存…",
+ "Details (optional). You can change these later.": "详情（可选）。之后可以修改。"
 }

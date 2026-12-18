@@ -1,7 +1,7 @@
 import { t } from './i18n';
 // Everything that reads or writes Firestore lives here.
 import {
-  arrayUnion, collection, deleteDoc, deleteField, doc, DocumentData, getDoc, getDocs, query,
+  arrayUnion, collection, deleteDoc, deleteField, doc, DocumentData, getDoc, getDocs, increment, query,
   serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import {
@@ -86,6 +86,7 @@ export function toTodo(id: string, d: DocumentData): Todo {
     decidedAt: ms(d.decidedAt),
     reason: d.reason ?? '',
     subject: d.subject ?? undefined,
+    note: d.note ?? '',
   };
 }
 
@@ -320,7 +321,7 @@ export async function startGroup(g: Group) {
 const todosCol = (gid: string) => collection(db, 'groups', gid, 'todos');
 const photosCol = (gid: string, tid: string) => collection(db, 'groups', gid, 'todos', tid, 'photos');
 
-export async function addTodo(g: Group, uid: string, title: string, kind: Kind, day: string, deadline: number, subject?: string) {
+export async function addTodo(g: Group, uid: string, title: string, kind: Kind, day: string, deadline: number, subject?: string, note?: string) {
   await setDoc(doc(todosCol(g.id)), {
     ownerId: uid,
     verifierId: g.verifierOf![uid],
@@ -333,6 +334,7 @@ export async function addTodo(g: Group, uid: string, title: string, kind: Kind, 
     photoCount: 0,
     createdAt: serverTimestamp(),
     ...(subject ? { subject } : {}),
+    ...(note ? { note: note.slice(0, 1000) } : {}),
   });
 }
 
@@ -348,6 +350,16 @@ export async function addPhoto(gid: string, tid: string, uid: string, data: stri
 
 export async function removePhoto(gid: string, tid: string, pid: string) {
   await deleteDoc(doc(photosCol(gid, tid), pid));
+}
+
+/** After sending, the owner can still add more photos (never remove them). */
+export async function countExtraPhotos(gid: string, tid: string, n: number) {
+  await updateDoc(doc(db, 'groups', gid, 'todos', tid), { photoCount: increment(n) });
+}
+
+/** Details about the work. The owner can change this any time; nothing else. */
+export async function saveNote(gid: string, tid: string, note: string) {
+  await updateDoc(doc(db, 'groups', gid, 'todos', tid), { note: note.slice(0, 1000) });
 }
 
 export async function submitProof(gid: string, t: Todo, photoCount: number) {

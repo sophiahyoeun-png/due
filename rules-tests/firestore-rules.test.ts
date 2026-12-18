@@ -160,8 +160,23 @@ describe('to-dos, photos and verification', () => {
     await assertSucceeds(photoRef('a', 'p2').get()); // group can see
     await assertFails(todo('b').update({ status: 'submitted', submittedAt: now(), photoCount: 0 }));
     await assertSucceeds(todo('b').update({ status: 'submitted', submittedAt: now(), photoCount: 2 }));
-    await assertFails(photoRef('b', 'p3').set(photo('b'))); // locked after submit
-    await assertFails(photoRef('b').delete());
+    await assertSucceeds(photoRef('b', 'p3').set(photo('b'))); // more photos after sending are fine
+    await assertFails(photoRef('b', 'p4').set(photo('b', 2))); // but only in the sent round
+    await assertSucceeds(todo('b').update({ photoCount: 3 }));
+    await assertFails(todo('b').update({ photoCount: 1 })); // count only goes up
+    await assertFails(photoRef('b').delete()); // and sent photos stay
+  });
+
+  it('details: written at creation, owner can change them any time, nothing else', async () => {
+    await assertFails(todo('b').set({ ...todoData('b', 'a'), note: 'x'.repeat(1001) }));
+    await assertSucceeds(todo('b').set({ ...todoData('b', 'a'), note: 'Chapter 3, pages 40-50' }));
+    await photoRef('b').set(photo('b'));
+    await todo('b').update({ status: 'submitted', submittedAt: now(), photoCount: 1 });
+    await todo('a').update({ status: 'approved', decidedAt: now() });
+    await assertSucceeds(todo('b').update({ note: 'Done in 40 minutes' })); // after it is approved too
+    await assertFails(todo('b').update({ title: 'Something else' }));
+    await assertFails(todo('b').update({ note: 'ok', title: 'Something else' }));
+    await assertFails(todo('a').update({ note: 'not yours' }));
   });
 
   it('only the previous person can approve or reject', async () => {

@@ -387,5 +387,9 @@
  "Nobody has paid yet.": "まだ誰も払っていません。",
  "All done": "すべて完了",
  "Not finished": "未完了",
- "Nothing this day.": "この日は何もありません。"
+ "Nothing this day.": "この日は何もありません。",
+ "Details": "詳細",
+ "What did you do? Add details anytime.": "何をしましたか？詳細はいつでも書けます。",
+ "Saving…": "保存中…",
+ "Details (optional). You can change these later.": "詳細（任意）。あとで変更できます。"
 }
